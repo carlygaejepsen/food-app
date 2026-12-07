@@ -618,9 +618,11 @@ function suggest(a){const t=today();const stock={};for(const k in S.pantry)stock
   out.sort((x,y)=>y.s-x.s||daysAgo(y.f.lastAte)-daysAgo(x.f.lastAte));return out.slice(0,8);}
 function logFood(f,meal){const d=today();const e={id:uid("e"),foodId:f.id,name:label(f),meal:meal||"snack",servings:1,ts:Date.now()};S.logs[d]=[...(S.logs[d]||[]),e];saveLog(d);saveFood({...f,lastAte:d});return e;}
 function unlog(d,id){S.logs[d]=(S.logs[d]||[]).filter(e=>e.id!==id);saveLog(d);}
+const ZOE="xzp579ju6kkzgsh";
 function renderEat(){const v=$("#v-eat");const fl=S.flow;const t=today();
   if(!fl){const eaten=S.logs[t]||[];const all=[...S.foods.values()];const ready=all.filter(f=>f.status==="yes"||f.status==="occ").length;const pend=all.filter(f=>f.status==="pending").length;
     put(v,h("h1",null,"What sounds okay right now?"),
+      S.family!==ZOE&&h("a",{class:"btn big",href:"?f="+ZOE},"Open Zoe's list"),
       !ready?h("div",{class:"card"},h("h2",null,"Start here"),h("p",null,"1. Swipe through cards. Each one is an exact brand, restaurant item or homemade dish."),h("p",null,"2. Add anything else from the Foods tab, or search for it."),h("p",null,"3. Come back here at mealtime for a short list that fits the day."),h("a",{class:"btn primary big",href:"#swipe"},"Start swiping")):
       [h("p",{class:"muted"},"Seven quick taps, then a short list of foods that fit today."),h("button",{class:"btn primary big",onclick:()=>{S.flow={step:0,a:{}};draw();}},"Start")],
       pend&&h("a",{class:"card",href:"#foods",style:"text-decoration:none;color:inherit",onclick:()=>{S.filter="pending";}},h("strong",null,pend+" dish"+(pend>1?"es need":" needs")+" exact kinds picked"),h("span",{class:"small muted"},"They are left out of suggestions until then.")),
