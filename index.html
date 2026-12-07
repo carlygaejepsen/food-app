@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yes Foods</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one calm phone screen at a time, thumb-sized targets, a bottom tab bar, low stimulation. */
+:root{--bg:#eef2f4;--card:#ffffff;--ink:#1d2a33;--soft:#5b6b76;--line:#d5dde2;--accent:#34568f;--accent-ink:#ffffff;--yes:#2f7558;--no:#8a556b;--warn:#9a6a14;--tint:#e1e8f3;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"Atkinson Hyperlegible",Verdana,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141b21;--card:#1e2830;--ink:#e8eef2;--soft:#9fb0bb;--line:#33414b;--accent:#8fb0e6;--accent-ink:#10203a;--yes:#7cc6a4;--no:#d39bb1;--warn:#e0b45c;--tint:#26333f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141b21;--card:#1e2830;--ink:#e8eef2;--soft:#9fb0bb;--line:#33414b;--accent:#8fb0e6;--accent-ink:#10203a;--yes:#7cc6a4;--no:#d39bb1;--warn:#e0b45c;--tint:#26333f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.45 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:1.7rem;font-weight:700}h2{font-size:1.2rem;font-weight:700}h3{font-size:1rem;font-weight:700}
+p{margin:0}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+main{flex:1;overflow-y:auto;padding:20px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.view{display:none;flex-direction:column;gap:16px}.view.on{display:flex}
+.muted{color:var(--soft)}.small{font-size:.88rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:0}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;min-height:48px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.big{width:100%;min-height:60px;font-size:1.1rem}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--accent);padding:8px 10px;min-height:40px}
+.btn.yes{border-color:var(--yes);color:var(--yes)}.btn.no{border-color:var(--no);color:var(--no)}
+.btn[disabled]{opacity:.5;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:.95rem}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.tag{display:inline-block;background:var(--tint);border-radius:6px;padding:2px 8px;font-size:.82rem}
+.tag.warn{color:var(--warn);background:transparent;border:1px dashed var(--warn)}
+.tag.ok{color:var(--yes);background:transparent;border:1px solid var(--yes)}
+.banner{background:var(--tint);border-radius:10px;padding:10px 12px;font-size:.9rem}
+.tag.no{color:var(--no);background:transparent;border:1px solid var(--no)}
+.fcard .src{font-family:var(--display);font-size:1.2rem;font-weight:700;color:var(--accent)}
+.group{display:flex;flex-direction:column;gap:8px}.ghead{display:flex;align-items:center;gap:8px}
+.linkish{border:0;background:none;text-align:left;cursor:pointer;font-weight:700;padding:6px 0;min-height:40px;color:inherit}
+.seg button.on.st-yes{background:var(--yes)}.seg button.on.st-occ{background:var(--warn)}.seg button.on.st-no{background:var(--no)}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav a{flex:1;text-align:center;padding:12px 2px 14px;text-decoration:none;color:var(--soft);font-size:.82rem;font-weight:700;border-top:3px solid transparent;margin-top:-1px}
+nav a.on{color:var(--accent);border-top-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app">
+<main id="main">
+<div id="notice" class="banner" hidden></div>
+
+<style>
+.opts{display:flex;flex-direction:column;gap:10px}
+.dots{display:flex;gap:6px}.dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.stack{position:relative;height:min(58vh,440px);min-height:320px}
+.fcard{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .18s ease;overflow:hidden}
+.fcard.under{transform:scale(.96) translateY(10px);opacity:.6}
+.fcard .art{font-size:5.5rem;line-height:1}
+.fcard img{width:100%;max-height:55%;object-fit:contain;border-radius:10px;pointer-events:none}
+.fcard h2{font-size:1.5rem}
+.stamp{position:absolute;top:16px;padding:4px 12px;border:3px solid;border-radius:8px;font-family:var(--display);font-weight:700;font-size:1.1rem;opacity:0}
+.stamp.l{right:16px;color:var(--no)}.stamp.r{left:16px;color:var(--yes)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.trio{display:grid;grid-template-columns:1fr auto 1fr;gap:8px}.btn.occ{border-color:var(--warn);color:var(--warn)}
+</style>
+<section class="view on" id="v-eat">
+  <h1>What sounds okay right now?</h1>
+  <p class="muted">Seven quick taps, then a short list of foods that fit today.</p>
+  <button class="btn primary big" id="eat-start">Start</button>
+</section>
+
+<section class="view" id="v-swipe"></section>
+
+<style>
+.frow{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;text-align:left;width:100%}
+.thumb{width:56px;height:56px;border-radius:10px;background:var(--tint);display:flex;align-items:center;justify-content:center;font-size:1.8rem;flex:none;overflow:hidden}
+.tag.how{color:var(--ink);background:var(--tint);border:1px solid var(--accent)}p.how,.row.how span{font-weight:700}.chip.small{min-height:34px;padding:5px 11px;font-size:.85rem}.sgroup{display:flex;flex-direction:column}.sgroup h3{margin:12px 0 2px;color:var(--accent)}.irow.wrapr{flex-wrap:wrap}details.grown summary{cursor:pointer;font-weight:700;color:var(--soft);min-height:32px}details.grown[open] summary{margin-bottom:4px}.frow.wrap{flex-wrap:wrap}.frow.wrap .grow{min-width:170px}.frow.wrap .seg{margin-left:auto}input[type=search]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:48px;width:100%}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.list{display:flex;flex-direction:column;gap:8px}
+.photos{display:flex;gap:8px;overflow-x:auto}
+.photos .ph{position:relative;flex:none}.photos img{height:96px;border-radius:10px;display:block}
+.photos .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--soft)}
+input[type=text],input[type=number],textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.ngrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+</style>
+<section class="view" id="v-foods"></section>
+
+<style>
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{border:0;background:var(--card);padding:8px 10px;min-height:40px;cursor:pointer;font-size:.85rem;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.seg button.on.out{background:var(--no)}.seg button.on.low{background:var(--warn)}
+.irow{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.irow:first-child{border-top:0}
+</style>
+<section class="view" id="v-kitchen"></section>
+
+<style>
+.bar{height:12px;border-radius:6px;background:var(--tint);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.bar.met i{background:var(--yes)}
+.nrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:baseline}.nrow .bar{grid-column:1/-1}
+.num{font-variant-numeric:tabular-nums}
+</style>
+<section class="view" id="v-nutrition"></section>
+</main>
+
+<nav aria-label="Sections">
+  <a href="#eat" data-v="eat" class="on">Eat now</a>
+  <a href="#swipe" data-v="swipe">Swipe</a>
+  <a href="#foods" data-v="foods">Foods</a>
+  <a href="#kitchen" data-v="kitchen">Kitchen</a>
+  <a href="#nutrition" data-v="nutrition">Nutrition</a>
+</nav>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(10,16,22,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;border-radius:18px 18px 0 0;display:flex;flex-direction:column}
+.sheet header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet .body{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.sheet footer{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:12px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px)}
+.toast button{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px}
+</style>
+<div id="sheet-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script>
+"use strict";
+let BRANDPICS={};
+function photoURL(id){id=String(id||"");return id.startsWith("ph")?(S.photos[id]||""):"img/"+id+".jpg";}
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const PROPS=new Set(["value","checked","disabled","hidden","multiple","selected"]);
+function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const[k,v]of Object.entries(attrs)){if(v==null||v===false)continue;if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(PROPS.has(k))e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const k of kids.flat(Infinity)){if(k==null||k===false||k===0||k==="")continue;e.append(k.nodeType?k:document.createTextNode(String(k)));}return e;}
+function put(el,...kids){el.replaceChildren(...kids.flat(Infinity).filter(k=>k!=null&&k!==false&&k!==0&&k!==""));}
+const pad=n=>String(n).padStart(2,"0");
+function dstr(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function today(){return dstr(new Date());}
+function daysBack(n){const d=new Date();d.setDate(d.getDate()-n);return dstr(d);}
+function daysAgo(s){if(!s)return 999;return Math.round((new Date(today()+"T00:00")-new Date(s+"T00:00"))/864e5);}
+function slug(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80);}
+function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function fmt(n){if(n==null)return "";return n>=100?String(Math.round(n)):String(Math.round(n*10)/10);}
+function same(a,b){return slug(a)===slug(b);}
+
+/* ---------- reference data ---------- */
+const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snack"]];
+const KINDS=[["meal","Meal"],["snack","Snack"],["ingredient","Ingredient"],["drink","Drink"]];
+const TEX=[["crunchy","Crunchy"],["soft","Soft"],["smooth","Smooth"],["chewy","Chewy"]];
+const TEMP=[["hot","Hot"],["cold","Cold"],["room","Room temp"]];
+const FLAV=[["plain","Plain"],["salty","Salty"],["sweet","Sweet"],["savory","Savory"]];
+const SRC=[["brand","Store-bought brand"],["restaurant","A restaurant"],["recipe","A recipe / homemade"],["any","Any kind is fine"]];
+const STATUS=[["yes","Yes"],["occ","Sometimes"],["no","No"]];
+/* [key, label, minimum days between servings] */
+const OFTEN=[["w3","A few times a week",2],["w1","Once a week",7],["m2","Twice a month",14],["m1","Once a month",30]];
+/* Daily targets: Dietary Reference Intakes, females 14-18 (National Academies). Editable in the Nutrition tab. */
+const NUTR=[["protein","Protein","g",46],["calcium","Calcium","mg",1300],["iron","Iron","mg",15],["vitD","Vitamin D","mcg",15],["vitC","Vitamin C","mg",65],["vitA","Vitamin A","mcg",700],["b12","Vitamin B12","mcg",2.4],["folate","Folate","mcg",400],["zinc","Zinc","mg",9]];
+const CODE={cr:["tex","crunchy"],so:["tex","soft"],sm:["tex","smooth"],ch:["tex","chewy"],h:["temp","hot"],c:["temp","cold"],r:["temp","room"],pl:["flav","plain"],sa:["flav","salty"],sw:["flav","sweet"],sv:["flav","savory"]};
+/* Starter deck: one card per exact kind. Store photos come from Open Food Facts; restaurant items from each chain's current menu. */
+const PH={p0:"a9e6fa67591b0dbe5e3eea34a37e2c80",p1:"4de9642b012a582533547b22ddf1a33c",p2:"ccdbb797c19c9a6c2508a74f51a643be",p3:"10059e2ad92c28edea23456118bb2179",p4:"07cecae3db959d97cc597b106d04188a",p5:"231f086e14f8bafabab284bea4aaa1f3",p6:"98c490dbd62534f20da0a51c3bf06415",p7:"19ea26bfdf076d15f9a7ace7c934f2f7",p8:"54d29d2f6cd711448dde0dfe3ede8a2a",p9:"09bf98f3fee50a0ca0897f3d9cab5c91",p10:"ae358dbbc2a622beab2eda08e25a5cbe",p11:"506b6986d80115994c745a0eb6883245",p12:"478a8666c592868730de3ebc89ad4f54",p17:"667c344812786b9f24182c4480c33bbb",p18:"52e4af5a79b81193897f5bbdbb2eeaab",p19:"abe3553b3191cb46f747b571c7100b9b",p20:"a04d3de235a4a47a4412312beec3ef5f",p21:"7b5933d742999bf380e361ec03798755",p22:"d62eaed4aee5ae2fee300281d3d2b300",p23:"dfaf5962ed95068c73bb4ac0a1a0fb52",p24:"b4c25f46791b361656e0e1307bbfdd75",p25:"9966a5ad465a827b6691818ec1f67416",p26:"86d449074fcf3782c1c10f637120fbba",p27:"c18d15b402c7dcdbfea79f961a5b954b",p28:"9f314ae728197d00353c8180445166b8",p29:"a41153e30869939caf2c4cbbd238c060",p30:"cd77ee3be118f89d550f89b76b9c5dca"};
+const SRCK={b:"brand",r:"restaurant",h:"recipe",a:"any"};
+/* [dish, source, from, which one, kind, emoji, texture/temp/taste codes, photo] */
+const DECK=[
+["Mac and cheese","b","Annie's","Deluxe Shells & White Cheddar","meal","🧀","so h sv","p0"],
+["Mac and cheese","b","Velveeta","Shells & Cheese Queso Blanco cups","meal","🧀","so h sv","p1"],
+["Mac and cheese","b","Kraft","Easy Mac cups","meal","🧀","so h sv","p2"],
+["Mac and cheese","r","Olive Garden","Kids Macaroni & Cheese","meal","🧀","so h sv"],
+["Mac and cheese","h","","","meal","🧀","so h sv"],
+["Chicken nuggets","b","Tyson","Chicken Nuggets","meal","🍗","cr h sa","p3"],
+["Chicken nuggets","b","Perdue","Breaded Chicken Breast Nuggets","meal","🍗","cr h sa","p4"],
+["Chicken nuggets","r","Burger King","Chicken Nuggets","meal","🍗","cr h sa"],
+["Chicken nuggets","r","Wendy's","Chicken Nuggets","meal","🍗","cr h sa"],
+["Chicken nuggets","r","Wendy's","Spicy Chicken Nuggets","meal","🍗","cr h sa"],
+["Chicken tenders","b","Tyson","Crispy Chicken Strips","meal","🍗","cr h sa","p5"],
+["Chicken tenders","r","Olive Garden","Kids Chicken Fingers","meal","🍗","cr h sa"],
+["French fries","b","Ore-Ida","Golden Crinkles","meal","🍟","cr h sa","p7"],
+["French fries","r","Burger King","French Fries","meal","🍟","cr h sa"],
+["French fries","r","Wendy's","Fries","meal","🍟","cr h sa"],
+["Nacho fries","r","Taco Bell","Nacho Fries","meal","🍟","cr h sa"],
+["Onion rings","r","Burger King","Onion Rings","snack","🧅","cr h sa"],
+["Hamburger","r","Burger King","Whopper Jr.","meal","🍔","ch h sv"],
+["Hamburger","r","Burger King","Whopper","meal","🍔","ch h sv"],
+["Hamburger","r","Wendy's","Jr. Hamburger","meal","🍔","ch h sv"],
+["Hamburger","h","","plain","meal","🍔","ch h sv"],
+["Chicken sandwich","r","Burger King","Original Chicken Sandwich","meal","🥪","cr h sv"],
+["Cheese pizza","r","Olive Garden","Kids Cheese Pizza","meal","🍕","ch h sv"],
+["Pizza rolls","b","Totino's","Combination Pizza Rolls","snack","🍕","cr h sv","p6"],
+["Pasta","r","Olive Garden","Fettuccine Alfredo","meal","🍝","so h sv"],
+["Pasta","r","Olive Garden","Kids Spaghetti with Tomato Sauce","meal","🍝","so h sv"],
+["Pasta","r","Olive Garden","Spaghetti with Marinara & Meatballs","meal","🍝","so h sv"],
+["Pasta","r","Olive Garden","Five Cheese Ziti","meal","🍝","so h sv"],
+["Pasta","r","Olive Garden","Kids Cheese Ravioli","meal","🍝","so h sv"],
+["Lasagna","r","Olive Garden","Lasagna Classico","meal","🍝","so h sv"],
+["Chicken parmesan","r","Olive Garden","Chicken Parmigiana","meal","🍗","cr h sv"],
+["Breadsticks","r","Olive Garden","Breadsticks","snack","🥖","so h sa"],
+["Buttered noodles","h","","","meal","🍝","so h pl"],
+["Spaghetti with red sauce","h","","","meal","🍝","so h sv"],
+["Burrito","r","Taco Bell","Cheesy Bean and Rice Burrito","meal","🌯","so h sv"],
+["Burrito","r","Taco Bell","Bean Burrito","meal","🌯","so h sv"],
+["Burrito","r","Taco Bell","Beefy 5-Layer Burrito","meal","🌯","so h sv"],
+["Quesadilla","r","Taco Bell","Cheese Quesadilla","meal","🧀","so h sv"],
+["Quesadilla","r","Taco Bell","Chicken Quesadilla","meal","🧀","so h sv"],
+["Quesadilla","h","","","meal","🧀","so h sv"],
+["Taco","r","Taco Bell","Crunchy Taco","meal","🌮","cr h sv"],
+["Taco","r","Taco Bell","Soft Taco","meal","🌮","so h sv"],
+["Cheesy roll up","r","Taco Bell","Cheesy Roll Up","snack","🌯","so h sv"],
+["Crunchwrap","r","Taco Bell","Crunchwrap Supreme","meal","🌯","cr h sv"],
+["Potatoes","r","Taco Bell","Cheesy Fiesta Potatoes","snack","🥔","so h sv"],
+["Cinnamon twists","r","Taco Bell","Cinnamon Twists","snack","🍩","cr r sw"],
+["Baked potato","r","Wendy's","Plain Baked Potato","meal","🥔","so h pl"],
+["Baked potato","r","Wendy's","Sour Cream & Chive Baked Potato","meal","🥔","so h sv"],
+["Baked potato","r","Wendy's","Cheese Baked Potato","meal","🥔","so h sv"],
+["Chili","r","Wendy's","Chili","meal","🍲","so h sv"],
+["Frosty","r","Wendy's","Classic Chocolate Frosty","snack","🍦","sm c sw"],
+["Frosty","r","Wendy's","Vanilla Frosty","snack","🍦","sm c sw"],
+["Ramen noodles","b","Maruchan","Roast Chicken Ramen","meal","🍜","so h sa","p8"],
+["Ramen noodles","b","Nissin","Top Ramen Chicken cup","meal","🍜","so h sa","p9"],
+["Chicken noodle soup","b","Campbell's","Chicken Noodle","meal","🍲","so h sa","p10"],
+["Tomato soup","b","Campbell's","Tomato","meal","🥣","sm h sv","p11"],
+["Grilled cheese","h","","","meal","🧀","cr h sv"],
+["Egg bites","r","Starbucks","Bacon & Gruyère Egg Bites","meal","🥚","so h sv"],
+["Cake pop","r","Starbucks","Birthday Cake Pop","snack","🍭","so r sw"],
+["Cake pop","r","Starbucks","Chocolate Cake Pop","snack","🍭","so r sw"],
+["Croissant","r","Starbucks","Butter Croissant","snack","🥐","so r pl"],
+["Croissant","r","Starbucks","Chocolate Croissant","snack","🥐","so r sw"],
+["Croissant","r","Starbucks","Ham & Swiss Croissant","meal","🥐","so h sv"],
+["Bagel","r","Starbucks","Plain Bagel","meal","🥯","ch r pl"],
+["Muffin","r","Starbucks","Blueberry Muffin","snack","🧁","so r sw"],
+["Cookie","r","Starbucks","Chocolate Chip Cookie","snack","🍪","ch r sw"],
+["Pound cake","r","Starbucks","Iced Lemon Loaf","snack","🍰","so r sw"],
+["Danish","r","Starbucks","Cheese Danish","snack","🥐","so r sw"],
+["Waffles","b","Eggo","Homestyle","meal","🧇","so h sw","p12"],
+["Pancakes","h","","","meal","🥞","so h sw"],
+["French toast","h","","","meal","🍞","so h sw"],
+["Scrambled eggs","h","","","meal","🍳","so h pl"],
+["Bacon","h","","","meal","🥓","cr h sa"],
+["Toast with butter","h","","","snack","🍞","cr h pl"],
+["Oatmeal","h","","","meal","🥣","sm h pl"],
+["PB&J sandwich","b","Smucker's","Uncrustables Peanut Butter & Grape","meal","🥪","so c sw","p26"],
+["PB&J sandwich","h","","","meal","🥪","so r sw"],
+["Peanut butter","b","Skippy","Creamy","ingredient","🥜","sm r sa","p25"],
+["Pretzels","b","Rold Gold","Tiny Twists","snack","🥨","cr r sa","p17"],
+["Pretzels","b","Snyder's of Hanover","Mini Pretzels","snack","🥨","cr r sa","p18"],
+["Potato chips","b","Lay's","Classic","snack","🥔","cr r sa","p19"],
+["Potato chips","b","Pringles","Original","snack","🥔","cr r sa","p20"],
+["Cheese crackers","b","Goldfish","Cheddar","snack","🐟","cr r sa","p21"],
+["Cheese crackers","b","Cheez-It","Original","snack","🧀","cr r sa","p22"],
+["Crackers","b","Ritz","Original","snack","🍘","cr r sa","p23"],
+["Graham crackers","b","Honey Maid","Honey","snack","🍪","cr r sw","p29"],
+["Granola bar","b","Nature Valley","Crunchy Oats 'n Honey","snack","🍫","cr r sw","p27"],
+["Granola bar","b","Quaker","Chewy Chocolate Chip","snack","🍫","ch r sw","p28"],
+["Yogurt tubes","b","Yoplait","Go-Gurt","snack","🥛","sm c sw","p24"],
+["Chocolate milk","b","Nesquik","Chocolate Milk","drink","🍫","sm c sw","p30"],
+["Milk","a","","","drink","🥛","sm c pl"],
+["Fruit smoothie","h","","","drink","🥤","sm c sw"],
+["Mashed potatoes","h","","","meal","🥔","sm h pl"],
+["White rice","h","","","meal","🍚","so h pl"],
+["Plain grilled chicken","h","","","meal","🍗","ch h pl"],
+["Hard-boiled egg","h","","","snack","🥚","so c pl"],
+["Apple slices","a","","","snack","🍎","cr c sw"],["Banana","a","","","snack","🍌","so r sw"],["Grapes","a","","","snack","🍇","cr c sw"],["Strawberries","a","","","snack","🍓","so c sw"],["Clementine","a","","","snack","🍊","so c sw"],["Blueberries","a","","","snack","🫐","so c sw"],
+["Baby carrots","a","","","snack","🥕","cr c pl"],["Cucumber slices","a","","","snack","🥒","cr c pl"],["Corn","a","","","ingredient","🌽","so h sw"],["Broccoli","a","","","ingredient","🥦","so h pl"],["Peas","a","","","ingredient","🫛","so h pl"]
+].map(([dish,sk,from,variant,kind,emoji,codes,ph])=>{const tags={tex:[],temp:[],flav:[]};for(const c of codes.split(" ")){const m=CODE[c];if(m)tags[m[0]].push(m[1]);}return{dish,src:SRCK[sk],from,variant,kind,emoji,tags,photos:ph?[PH[ph]]:[]};});
+
+/* ---------- the food record: one exact kind of a dish ---------- */
+function newFood(o){return norm(Object.assign({id:uid("f"),dish:"",src:"",from:"",variant:"",kind:"meal",status:"yes",often:"",times:[],onlyAt:"",rule:"",tags:{tex:[],temp:[],flav:[]},needs:[],photos:[],emoji:"",n:{},serving:"",nsrc:"",lastAte:"",notToday:"",created:today()},o||{}));}
+/* Also upgrades records saved by the first version of this page. */
+function norm(o){const f=Object.assign({},o);
+  if(!f.dish)f.dish=f.name||"";
+  if(f.src==null){if(f.brand){f.src="brand";f.from=f.brand;}else f.src="";}
+  if(f.onlyAt==null)f.onlyAt=(f.where==="place"&&f.place)?f.place:"";
+  if(f.status==="maybe")f.status="occ";
+  if(!f.src&&f.status==="no")f.src="any";
+  if(!f.src&&f.status!=="no")f.status="pending";
+  
+  f.from=f.from||"";f.variant=f.variant||"";f.often=f.often||"";f.rule=f.rule||"";f.kind=f.kind||"meal";
+  f.tags=Object.assign({tex:[],temp:[],flav:[]},f.tags||{});f.needs=f.needs||[];f.howto=f.howto||[];f.photos=f.photos||[];f.n=f.n||{};f.times=f.times||[];
+  f.lastAte=f.lastAte||"";f.notToday=f.notToday||"";
+  if(!f.photos.length&&f.src==="brand"){const pk=BRANDPICS[slug(f.dish+" "+f.from+" "+f.variant)];if(pk)f.photos=[pk];}
+  delete f.name;delete f.brand;delete f.where;delete f.place;delete f.lastYes;return f;}
+function fromText(f){const v=f.variant;switch(f.src){
+  case"brand":return[f.from,v].filter(Boolean).join(" ")||"Brand not set";
+  case"restaurant":return"from "+(f.from||"a restaurant")+(v?", "+v:"");
+  case"recipe":return f.from?f.from+(v?" "+v:"")+" recipe":"Homemade"+(v?", "+v:"");
+  case"any":return"Any kind";default:return"Which kind?";}}
+function label(f){return f.dish+" ("+fromText(f)+")";}
+function stockName(f){const dv=new Set(String(f.variant).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));const overlap=String(f.dish).toLowerCase().split(/[^a-z0-9]+/).some(w=>w&&dv.has(w));return f.src==="brand"?[f.from,f.variant,f.variant&&overlap?"":f.dish.toLowerCase()].filter(Boolean).join(" "):f.src==="any"?f.dish:label(f);}
+function imgSearch(f){return"https://www.google.com/search?tbm=isch&q="+encodeURIComponent([f.from,f.variant,f.dish].filter(Boolean).join(" "));}
+function needsOf(f){return f.src==="recipe"&&f.needs.length?f.needs:[stockName(f)];}
+function oftenLabel(f){return(OFTEN.find(o=>o[0]===f.often)||OFTEN[1])[1].toLowerCase();}
+function tooSoon(f){return false;}
+function ruleBits(f){const b=[];if(f.howto&&f.howto.length)b.push(f.howto.join("; "));if(f.times.length)b.push("Only "+f.times.map(t=>MEALS.find(m=>m[0]===t)[1].toLowerCase()).join(", "));if(f.onlyAt)b.push("Only at "+f.onlyAt);if(f.rule)b.push(f.rule);return b;}
+function stTag(f){const m={yes:["ok","Yes"],occ:["warn","Sometimes"],no:["no","No"],pending:["","Which kind?"]}[f.status]||["",""];return h("span",{class:"tag "+m[0]},m[1]);}
+/* restaurant food is hidden unless that restaurant is ticked on for today */
+function visible(f){return f.src!=="restaurant";}
+function restaurants(){const m=new Map();for(const f of S.foods.values())if(f.src==="restaurant"&&f.from&&(f.status==="yes"||f.status==="occ"))m.set(slug(f.from),f.from);return[...m.values()].sort();}
+function onlyAtPlaces(){const m=new Map();for(const f of S.foods.values())if(f.onlyAt&&f.status!=="no"&&f.status!=="pending")m.set(slug(f.onlyAt),f.onlyAt);return[...m.values()].sort();}
+function places(){const m=new Map();for(const f of S.foods.values()){if(f.status==="no"||f.status==="pending")continue;if(f.src==="restaurant"&&f.from)m.set(slug(f.from),f.from);if(f.onlyAt)m.set(slug(f.onlyAt),f.onlyAt);}return[...m.values()].sort();}
+function dishes(){const m=new Map();for(const f of S.foods.values())if(f.dish)m.set(slug(f.dish),f.dish);return[...m.values()].sort();}
+
+/* ---------- state + storage ---------- */
+const S={photos:{},foods:new Map(),logs:{},pantry:{},pantryExists:false,settings:{targets:{}},deck:{skipped:[],extra:[]},view:"eat",flow:null,seen:{date:null,ids:[]},filter:"all",range:"today",cloud:false,loaded:false,canWrite:true};
+let db=null,assets=null,sample=null,aiImages=false,maxImages=3;
+const LS="yesfoods.v1";
+function normDeck(d){d=Object.assign({skipped:[],extra:[]},d||{});d.extra=(d.extra||[]).map(x=>x&&(x.dish?x:{...x,dish:x.name})).filter(x=>x&&x.dish);return d;}
+function localLoad(){try{const j=JSON.parse(localStorage.getItem(LS)||"null");if(!j)return;for(const f of j.foods||[]){const g=norm(f);S.foods.set(g.id,g);}S.logs=j.logs||{};S.pantry=j.pantry||{};S.settings=j.settings||{targets:{}};S.deck=normDeck(j.deck);}catch(e){}}
+function localSave(){if(db)return;try{localStorage.setItem(LS,JSON.stringify({foods:[...S.foods.values()],logs:S.logs,pantry:S.pantry,settings:S.settings,deck:S.deck}));}catch(e){}}
+const queue={};
+function write(path,fn){if(!db){localSave();return Promise.resolve();}const p=(queue[path]||Promise.resolve()).then(fn);queue[path]=p.catch(()=>{});return p.catch(e=>{if(e&&e.code==="invalid_argument")S.canWrite=false;toast(e&&e.code==="quota_exceeded"?"Storage is full. Delete some old foods first.":e&&e.code==="invalid_argument"?"This account can look but not change things. Ask the owner for Contributor access.":"That did not save. Check the connection and try again.");});}
+function saveFood(f){f=norm(f);S.foods.set(f.id,f);
+  /* a real kind replaces the "which kind?" placeholder for that dish */
+  if(f.status!=="pending")for(const g of[...S.foods.values()])if(g.status==="pending"&&g.id!==f.id&&same(g.dish,f.dish))removeFood(g.id);
+  draw();return write("foods/"+f.id,()=>db.doc("foods/"+f.id).set(clone(f)));}
+function removeFood(id){S.foods.delete(id);draw();return write("foods/"+id,()=>db.doc("foods/"+id).delete());}
+function saveLog(d){const doc={d,entries:S.logs[d]||[]};draw();return write("log/"+d,()=>db.doc("log/"+d).set(clone(doc)));}
+function pantryPut(name,patch){const k=slug(name)||"item";S.pantry[k]=Object.assign({},S.pantry[k]||{},{name},patch);draw();return write("meta/pantry",()=>{if(S.pantryExists)return db.doc("meta/pantry").update({items:{[k]:Object.assign({name},patch)}});S.pantryExists=true;return db.doc("meta/pantry").set({items:clone(S.pantry)});});}
+function setStock(name,stock){return pantryPut(name,{stock});}
+const DEFAULT_STORES=["Trader Joe's","Hannaford","Shaw's","Whole Foods"];
+function stores(){return(S.settings.stores&&S.settings.stores.length?S.settings.stores:DEFAULT_STORES);}
+/* stores for a stocked item: what was set, else a store whose own brand it is */
+function itemStores(name,brand){const it=S.pantry[slug(name)||"item"];if(it&&Array.isArray(it.stores))return it.stores;const own=stores().find(st=>brand&&same(st,brand));return own?[own]:[];}
+function foodStores(f){if(f.src==="restaurant")return[];const r=new Set();for(const n of needsOf(f))for(const st of itemStores(n,f.src==="brand"?f.from:""))r.add(st);return[...r];}
+function storeChips(get,set){return chipGroup(stores().map(x=>[x,x]),get,set,true);}
+function saveSettings(){draw();return write("meta/settings",()=>db.doc("meta/settings").set(clone(S.settings)));}
+function saveDeck(){return write("meta/deck",()=>db.doc("meta/deck").set(clone(S.deck)));}
+function target(k){const t=S.settings.targets&&S.settings.targets[k];return t>0?t:NUTR.find(n=>n[0]===k)[3];}
+
+/* ---------- toast + sheet ---------- */
+let toastTimer;
+function toast(msg,action,fn){const r=$("#toast-root");put(r,h("div",{class:"toast"},h("span",null,msg),action&&h("button",{onclick:()=>{put(r);fn();}},action)));clearTimeout(toastTimer);toastTimer=setTimeout(()=>put(r),action?7000:3500);}
+function openSheet(title,body,footer){const r=$("#sheet-root");const sc=h("div",{class:"scrim",onclick:e=>{if(e.target===sc)closeSheet();}},h("div",{class:"sheet",role:"dialog","aria-label":title},h("header",null,h("h2",{class:"grow"},title),h("button",{class:"btn quiet",onclick:closeSheet},"Close")),h("div",{class:"body"},body),footer&&h("footer",null,footer)));put(r,sc);}
+function closeSheet(){put($("#sheet-root"));}
+function chipGroup(opts,get,set,multi){const wrap=h("div",{class:"chips"});const paint=()=>{put(wrap,opts.map(([v,l])=>{const on=multi?get().includes(v):get()===v;return h("button",{class:"chip"+(on?" on":""),type:"button","aria-pressed":String(on),onclick:()=>{if(multi){const a=get().slice();const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);set(a);}else set(on?null:v);paint();}},l);}));};paint();return wrap;}
+function statusSeg(cur,onPick,name){return h("div",{class:"seg",role:"group","aria-label":"Is this a yes: "+(name||"it")},STATUS.map(([k,l])=>h("button",{type:"button",class:cur===k?"on st-"+k:"","aria-pressed":String(cur===k),onclick:()=>onPick(k)},l)));}
+
+/* ---------- photos + Claude ---------- */
+async function shrink(file,max=1500){try{const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(res=>c.toBlob(res,"image/jpeg",.82));return b||file;}catch(e){return file;}}
+function aiMsg(e){switch(e&&e.code){case"not_granted":case"sampling_disabled":case"not_declared":case"capability_disabled":return"Claude is turned off for this page, so this step is skipped.";case"rate_limited":return"Claude is busy or at its limit. Try again later.";case"image_rejected":return"That photo could not be read. Try a different one.";case"images_unavailable":return"Photos cannot be sent to Claude from this device.";case"refused":return"Claude could not help with that photo.";case"invalid_json":return"The answer came back garbled. Try again.";default:return"Could not reach Claude. Try again.";}}
+const NKEYS=NUTR.map(n=>n[0]);
+const NJSON='{"protein":grams,"calcium":mg,"iron":mg,"vitD":mcg,"vitC":mg,"vitA":mcg,"b12":mcg,"folate":mcg,"zinc":mg}';
+function cleanN(o){const n={};if(o&&typeof o==="object")for(const k of NKEYS){const v=Number(o[k]);if(o[k]!=null&&isFinite(v)&&v>=0)n[k]=v;}return n;}
+function pick(arr,allowed){return Array.isArray(arr)?arr.map(String).filter(v=>allowed.some(a=>a[0]===v)):[];}
+async function readPackage(blob){
+  const r=await sample.json('The photo shows a food product or its packaging. Read it and reply with only JSON:\n{"dish":"the generic dish, e.g. Mac and cheese","brand":"brand as printed, or empty","product":"product line or style as printed, e.g. frozen, shells and white cheddar, or empty","kind":"meal|snack|ingredient|drink","texture":["crunchy|soft|smooth|chewy"],"temp":["hot|cold|room"],"flavor":["plain|salty|sweet|savory"],"label":true or false,"serving":"serving size as printed, or empty","nutrition":'+NJSON+'}\nSet "label" to true only if a Nutrition Facts panel is readable in the photo. Fill nutrition numbers per serving only from what is printed there, and use null for anything not printed. Never estimate a number.',{images:[blob],cache:false});
+  return r&&typeof r==="object"?r:{};
+}
+async function estimateN(f){const r=await sample.json("Estimate typical nutrition for one usual serving of this food: "+label(f)+". Reply with only JSON: {\"serving\":\"the serving you assumed\",\"nutrition\":"+NJSON+"}. Use null where you are unsure.",{cache:false});return r&&typeof r==="object"?r:{};}
+
+/* ---------- editing one kind ---------- */
+function editFood(orig,blob){
+  const isNew=!S.foods.has(orig.id);const d=norm(clone(orig));if(d.status==="pending")d.status="yes";const dels=[];
+  const body=h("div",{style:"display:flex;flex-direction:column;gap:16px"});
+  const status=h("div",{class:"small muted"});
+  const dst={};const dStores=(n,brand)=>{const x=n===stockName(d)?dst.__self:dst[slug(n)];return x?x.stores:itemStores(n,brand);};
+  function field(lbl,key,ph,list){return h("label",{class:"f"},lbl,h("input",{type:"text",id:"ed-"+key,value:d[key]||"",placeholder:ph||"",list:list||null,oninput:e=>{d[key]=e.target.value;}}));}
+  async function addPhotos(files,read){
+    for(const file of files){const b=await shrink(file);
+      if(assets){status.textContent="Saving photo…";try{const a=await assets.upload(b);d.photos.push(a.id);paint();status.textContent="";}catch(e){status.textContent="The photo did not upload. Try again.";}}
+      if(read&&sample&&aiImages){status.textContent="Reading the package…";try{const r=await readPackage(b);
+        if(!d.dish&&r.dish)d.dish=String(r.dish).slice(0,80);
+        if(r.brand){d.src="brand";if(!d.from)d.from=String(r.brand).slice(0,60);if(!d.variant&&r.product)d.variant=String(r.product).slice(0,60);}
+        if(isNew&&KINDS.some(k=>k[0]===r.kind))d.kind=r.kind;
+        if(!d.tags.tex.length)d.tags.tex=pick(r.texture,TEX);if(!d.tags.temp.length)d.tags.temp=pick(r.temp,TEMP);if(!d.tags.flav.length)d.tags.flav=pick(r.flavor,FLAV);
+        if(r.label){const n=cleanN(r.nutrition);if(Object.keys(n).length){d.n=n;d.nsrc="label";d.serving=String(r.serving||"").slice(0,60);}}
+        status.textContent=r.label?"Filled in from the package and its nutrition label. Check it over.":"Filled in from the photo. No nutrition label was readable in this one.";paint();}catch(e){status.textContent=aiMsg(e);}}
+    }
+  }
+  function paint(){
+    const photoBtn=(txt,read)=>h("label",{class:"btn filebtn"},txt,h("input",{type:"file",accept:"image/*",multiple:true,"aria-label":txt,onchange:e=>{const fs=[...e.target.files];e.target.value="";addPhotos(fs,read);}}));
+    const srcFields={
+      brand:[field("Brand","from","e.g. Amy's"),field("Which product (optional)","variant","e.g. frozen")],
+      restaurant:[field("Restaurant","from","e.g. The Fountain","dl-places"),field("Which item there (optional)","variant","e.g. kids menu")],
+      recipe:[field("Whose recipe (leave blank for our usual homemade)","from","e.g. Tini's"),field("Which version (optional)","variant","e.g. baked")],
+      any:[h("p",{class:"small muted"},"Use this only when the brand or place truly does not matter.")]}[d.src]||[h("p",{class:"small"},"Pick one so it's clear exactly which one.")];
+    const needsBox=h("div",{class:"chips"},d.needs.map((n,i)=>h("button",{class:"chip on",type:"button",title:"Remove",onclick:()=>{d.needs.splice(i,1);paint();}},n+" ×")));
+    const howBox=h("div",{class:"list"},d.howto.map((t,i)=>h("div",{class:"row how"},h("span",{class:"grow"},"✓ "+t),h("button",{class:"btn quiet",type:"button","aria-label":"Remove "+t,onclick:()=>{d.howto.splice(i,1);paint();}},"Remove"))));
+    const howIn=h("input",{type:"text",id:"ed-how",placeholder:"e.g. White potatoes, not russet","aria-label":"A detail to get right"});
+    const addHow=()=>{const v=howIn.value.trim();if(v&&!d.howto.some(x=>same(x,v))){d.howto.push(v);paint();setTimeout(()=>{const i=$("#ed-how");if(i)i.focus();},0);}};
+    howIn.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addHow();}});
+    const needIn=h("input",{type:"text",id:"ed-need",placeholder:"Add an ingredient, then press Add","aria-label":"Ingredient to keep on hand"});
+    const addNeed=()=>{const v=needIn.value.trim();if(v&&!d.needs.some(n=>same(n,v))){d.needs.push(v);paint();}};
+    put(body,
+      h("datalist",{id:"dl-places"},places().map(p=>h("option",{value:p}))),h("datalist",{id:"dl-dishes"},dishes().map(p=>h("option",{value:p}))),
+      h("div",{class:"card"},h("h3",null,"Photos"),
+        d.photos.length?h("div",{class:"photos"},d.photos.map((id,i)=>h("div",{class:"ph"},h("img",{src:photoURL(id),alt:"Photo of "+(d.dish||"this food")}),h("button",{class:"x",type:"button","aria-label":"Remove photo",onclick:()=>{dels.push(id);d.photos.splice(i,1);paint();}},"×")))):h("p",{class:"small muted"},assets?"A photo of the exact package or plate makes the right one easy to spot.":"Photos can be added once syncing between phones is set up."),
+        d.src==="brand"&&d.from&&assets&&h("div",{class:"card",style:"background:var(--tint);border:0;gap:8px"},h("p",{class:"small"},"No camera needed: search for the picture, save it, then choose it here."),
+          h("div",{class:"row"},h("a",{class:"btn grow",href:imgSearch(d),target:"_blank",rel:"noopener"},"1. Find a picture online"),photoBtn("2. Choose the saved picture",false))),
+        h("div",{class:"row"},(assets||(sample&&aiImages))&&photoBtn(sample&&aiImages?"Snap the package and fill in":"Add photo",true),sample&&aiImages&&assets&&!(d.src==="brand"&&d.from)&&photoBtn("Choose a saved picture",false)),status),
+      h("div",{class:"card"},field("Dish","dish","e.g. Mac and cheese","dl-dishes"),
+        h("div",null,h("p",{class:"small muted"},"Where this one comes from"),chipGroup(SRC,()=>d.src,v=>{d.src=v||"";paint();})),srcFields),
+      h("div",{class:"card"},h("h3",null,"Is this one a yes?"),chipGroup(STATUS,()=>d.status,v=>{d.status=v||"yes";paint();}),
+        d.status==="occ"&&h("p",{class:"small muted"},"Sometimes means some days yes, some days no. It shows up when the quiz answer says sometimes foods are okay.")),
+      d.status!=="no"&&d.src&&d.src!=="restaurant"&&h("div",{class:"card"},h("h3",null,"Bought at"),
+        d.src==="recipe"&&d.needs.length?[h("p",{class:"small muted"},"Where each ingredient comes from."),d.needs.map(n=>h("div",null,h("p",{class:"small"},n),storeChips(()=>dStores(n,""),v=>{dst[slug(n)]={name:n,stores:v};})))]:
+        d.src==="recipe"?h("p",{class:"small muted"},"Add ingredients below to say where each one is bought."):
+        storeChips(()=>dStores(stockName(d),d.src==="brand"?d.from:""),v=>{dst["__self"]={stores:v};})),
+      d.status!=="no"&&h("div",{class:"card"},h("h3",null,"Rules"),
+        h("div",null,h("p",{class:"small muted"},"Only for these meals (leave blank for any time)"),chipGroup(MEALS,()=>d.times,v=>{d.times=v;},true)),
+        field("Only eats it at (optional)","onlyAt","e.g. Grandma's","dl-places"),
+        field("Any other rule","rule","e.g. no sauce touching, cut in triangles")),
+      d.status!=="no"&&h("div",{class:"card"},h("h3",null,"What it is like"),h("p",{class:"small muted"},"Used to match the quick quiz."),
+        chipGroup(KINDS,()=>d.kind,v=>{d.kind=v||"meal";}),chipGroup(TEX,()=>d.tags.tex,v=>{d.tags.tex=v;},true),chipGroup(TEMP,()=>d.tags.temp,v=>{d.tags.temp=v;},true),chipGroup(FLAV,()=>d.tags.flav,v=>{d.tags.flav=v;},true)),
+      d.src==="recipe"&&d.status!=="no"&&h("div",{class:"card"},h("h3",null,"Details to get right"),h("p",{class:"small muted"},"Anything that makes it right or wrong. These show whenever it's picked, so whoever is cooking sees them."),howBox,h("div",{class:"row"},h("div",{class:"grow"},howIn),h("button",{class:"btn",type:"button",onclick:addHow},"Add"))),
+      d.src==="recipe"&&d.status!=="no"&&h("div",{class:"card"},h("h3",null,"Keep on hand to make it"),h("p",{class:"small muted"},"Include exact brands and types, like \"White potatoes (not russet)\"."),needsBox,h("div",{class:"row"},h("div",{class:"grow"},needIn),h("button",{class:"btn",type:"button",onclick:addNeed},"Add"))),
+      d.status!=="no"&&h("div",{class:"card"},h("div",{class:"row"},h("h3",{class:"grow"},"Nutrition per serving"),d.nsrc==="label"&&h("span",{class:"tag ok"},"from label"),d.nsrc==="estimate"&&h("span",{class:"tag warn"},"estimate"),d.nsrc==="manual"&&h("span",{class:"tag"},"typed in")),
+        field("Serving","serving","e.g. 1 cup prepared"),
+        h("div",{class:"ngrid"},NUTR.map(([k,l,u])=>h("label",{class:"f"},l+" ("+u+")",h("input",{type:"number",inputmode:"decimal",min:"0",step:"any",id:"ed-n-"+k,value:d.n[k]!=null?d.n[k]:"",oninput:e=>{const v=e.target.value;if(v===""||!isFinite(+v))delete d.n[k];else d.n[k]=+v;d.nsrc="manual";}})))),
+        sample&&h("button",{class:"btn quiet",type:"button",onclick:async e=>{if(!d.dish){status.textContent="Add the dish first.";return;}e.target.disabled=true;e.target.textContent="Estimating…";try{const r=await estimateN(d);const n=cleanN(r.nutrition);if(Object.keys(n).length){d.n=n;d.nsrc="estimate";d.serving=String(r.serving||d.serving||"").slice(0,60);}paint();}catch(err){status.textContent=aiMsg(err);e.target.disabled=false;e.target.textContent="Estimate with Claude (not from a label)";}}},"Estimate with Claude (not from a label)")),
+      !isNew&&h("button",{class:"btn no",type:"button",onclick:()=>{const f=S.foods.get(d.id);removeFood(d.id);closeSheet();toast("Removed "+label(f)+".","Undo",()=>saveFood(f));}},"Remove this one"));
+  }
+  paint();
+  openSheet(isNew?"Add a kind":"Edit",body,[h("button",{class:"btn grow",onclick:closeSheet},"Cancel"),h("button",{class:"btn primary grow",onclick:async()=>{
+    for(const k of["dish","from","variant","onlyAt","rule"])d[k]=(d[k]||"").trim();
+    if(!d.dish){status.textContent="Add the dish first, like Mac and cheese.";$("#ed-dish").focus();return;}
+    if(!d.src){if(d.status==="no")d.src="any";else{status.textContent="Pick where this one comes from.";status.scrollIntoView({block:"center"});return;}}
+    if((d.src==="brand"||d.src==="restaurant")&&!d.from){status.textContent=d.src==="brand"?"Add the brand.":"Add the restaurant.";$("#ed-from").focus();return;}
+    if(!Object.keys(d.n).length)d.nsrc="";
+    closeSheet();await saveFood(d);
+    for(const[k,x]of Object.entries(dst)){const nm=k==="__self"?stockName(d):x.name;await pantryPut(nm,{stores:x.stores});}if(assets)for(const id of dels){try{await assets.delete(id);}catch(e){}}toast("Saved "+label(d)+".");}},"Save")]);
+  if(blob)addPhotos([blob],true);
+}
+
+/* ---------- which kinds of a dish ---------- */
+function whichKinds(dish,meta){
+  if(![...S.foods.values()].some(f=>same(f.dish,dish)))saveFood(newFood({dish,kind:meta&&meta.kind||"meal",emoji:meta&&meta.emoji||"",tags:clone(meta&&meta.tags||{tex:[],temp:[],flav:[]}),src:"",status:"pending"}));
+  const base=()=>[...S.foods.values()].find(f=>same(f.dish,dish))||{kind:"meal",emoji:"",tags:{tex:[],temp:[],flav:[]}};
+  const seed=o=>{const b=base();return newFood(Object.assign({dish:b.dish||dish,kind:b.kind,emoji:b.emoji,tags:clone(b.tags)},o));};
+  const addKind=(src,from,variant,status)=>{saveFood(seed({src,from:from||"",variant:variant||"",status,often:""}));paint();};
+  const body=h("div",{style:"display:flex;flex-direction:column;gap:16px"});let sugg=null;const note=h("p",{class:"small muted"});
+  function paint(){
+    const vers=[...S.foods.values()].filter(f=>same(f.dish,dish)&&f.status!=="pending").sort((a,b)=>"yocn".indexOf(a.status[0])-"yocn".indexOf(b.status[0]));
+    const known=places().filter(p=>!vers.some(v=>v.src==="restaurant"&&same(v.from,p)));
+    const list=sugg&&sugg.filter(s=>!vers.some(v=>same(v.from,s.from)&&same(v.variant,s.variant)));
+    put(body,
+      h("p",{class:"muted"},"Mark each exact kind. One brand or place being a yes doesn't make the others a yes."),
+      vers.length&&h("div",{class:"card"},vers.map(v=>h("div",{class:"irow"},h("button",{class:"grow linkish",onclick:()=>editFood(v)},fromText(v),v.src==="brand"&&!v.photos.length&&assets&&h("span",{class:"small",style:"display:block;color:var(--accent);font-weight:400"},"Add a picture")),statusSeg(v.status,s=>{saveFood({...v,status:s,often:""});paint();},fromText(v))))),
+      h("div",{class:"card"},h("h3",null,"Add a kind"),
+        h("div",{class:"chips"},
+          !vers.some(v=>v.src==="recipe"&&!v.from)&&h("button",{class:"chip",onclick:()=>addKind("recipe","","","yes")},"Our homemade"),
+          known.map(p=>h("button",{class:"chip",onclick:()=>addKind("restaurant",p,"","yes")},"From "+p)),
+          !vers.some(v=>v.src==="any")&&h("button",{class:"chip",onclick:()=>addKind("any","","","yes")},"Any kind is fine")),
+        h("div",{class:"row"},(assets||(sample&&aiImages))&&h("label",{class:"btn filebtn grow"},"Snap the package",h("input",{type:"file",accept:"image/*","aria-label":"Snap the package",onchange:e=>{const file=e.target.files[0];e.target.value="";if(file)editFood(seed({src:"brand"}),file);}})),
+          h("button",{class:"btn grow",onclick:()=>editFood(seed({src:""}))},"Type a brand, place or recipe")),
+        sample&&!sugg&&h("button",{class:"btn quiet",onclick:async e=>{e.target.disabled=true;e.target.textContent="Looking…";try{
+            const r=await sample.json("List up to 10 widely sold store-bought versions of \""+dish+"\" in the US, as specific products. Reply with only a JSON array of {\"brand\":string,\"product\":\"product line or style, or empty\"}. Include only products you are confident exist.",{modelTier:"quick",cache:{gcTime:86400000}});
+            sugg=(Array.isArray(r)?r:[]).filter(x=>x&&x.brand).slice(0,10).map(x=>({src:"brand",from:String(x.brand).slice(0,60),variant:String(x.product||"").slice(0,60)}));paint();}catch(err){note.textContent=aiMsg(err);e.target.disabled=false;e.target.textContent="Show common store brands";}}},"Show common store brands")),
+      list&&h("div",{class:"card"},h("h3",null,"Common store brands"),h("p",{class:"small muted"},"Suggested by Claude. Mark only the ones you know about."),list.length?list.map(s=>h("div",{class:"irow"},h("span",{class:"grow"},fromText(s)),statusSeg(null,st=>addKind(s.src,s.from,s.variant,st),fromText(s)))):h("p",{class:"muted"},"All of them are marked.")),
+      note);
+  }
+  paint();
+  openSheet(dish,body,[h("button",{class:"btn primary grow",onclick:closeSheet},"Done")]);
+}
+
+/* ---------- swipe mechanics ---------- */
+function swipeable(card,onLeft,onRight){let x0=null,dx=0;const sl=$(".stamp.l",card),sr=$(".stamp.r",card);
+  const move=x=>{dx=x;card.style.transition="none";card.style.transform="translateX("+dx+"px) rotate("+dx/22+"deg)";if(sl)sl.style.opacity=dx<0?Math.min(1,-dx/90):0;if(sr)sr.style.opacity=dx>0?Math.min(1,dx/90):0;};
+  const fly=dir=>{card.style.transition="transform .2s ease";card.style.transform="translateX("+dir*520+"px) rotate("+dir*18+"deg)";setTimeout(dir<0?onLeft:onRight,170);};
+  card.addEventListener("pointerdown",e=>{x0=e.clientX;try{card.setPointerCapture(e.pointerId);}catch(_){}});
+  card.addEventListener("pointermove",e=>{if(x0!=null)move(e.clientX-x0);});
+  const end=()=>{if(x0==null)return;x0=null;if(dx>90)fly(1);else if(dx<-90)fly(-1);else{card.style.transition="";card.style.transform="";if(sl)sl.style.opacity=0;if(sr)sr.style.opacity=0;}dx=0;};
+  card.addEventListener("pointerup",end);card.addEventListener("pointercancel",end);return fly;}
+function foodCard(o,under,stamps){return h("div",{class:"fcard"+(under?" under":""),"aria-hidden":under?"true":null},stamps&&h("span",{class:"stamp r"},stamps[1]),stamps&&h("span",{class:"stamp l"},stamps[0]),o.photos&&o.photos.length?h("img",{src:photoURL(o.photos[0]),alt:""}):h("div",{class:"art","aria-hidden":"true"},o.emoji||"🍽️"),h("h2",null,o.title),o.src&&h("p",{class:"src"},o.srcText),o.sub&&h("p",{class:"small muted"},o.sub),o.bits&&h("div",{class:"chips",style:"justify-content:center"},o.bits));}
+
+/* ---------- search and add ---------- */
+function thumbOf(o){return h("span",{class:"thumb"},o.photos&&o.photos.length?h("img",{src:photoURL(o.photos[0]),alt:""}):(o.emoji||"🍽️"));}
+function saveKind(i,st){const f=newFood({dish:i.dish,src:i.src||"brand",from:i.from||"",variant:i.variant||"",kind:i.kind||"meal",emoji:i.emoji||"",tags:clone(i.tags||{tex:[],temp:[],flav:[]}),photos:(i.photos||[]).slice(),status:st,often:""});saveFood(f);toast((st==="yes"?"Yes to ":st==="occ"?"Sometimes: ":"No to ")+label(f)+".","Undo",()=>removeFood(f.id));return f;}
+function kindRow(i,after){return h("div",{class:"frow wrap",style:"cursor:default"},thumbOf(i),h("span",{class:"grow"},h("strong",null,i.dish),h("br"),h("span",{class:"small muted"},fromText(i))),statusSeg(null,st=>{saveKind(i,st);if(after)after();},label(i)));}
+/* Loose local matching: any word can match, partial words and small typos count. */
+const STOP=new Set(["the","a","an","of","from","at","off","brand","kind","like","that","one","ones","with","and","or","her","she","likes","some","sort","type","version","store","knockoff","generic"]);
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let prev=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t;}}return d[b.length];}
+function toks(t){return String(t||"").toLowerCase().replace(/['’]/g,"").split(/[^a-z0-9]+/).filter(w=>w&&!STOP.has(w));}
+function fuzzy(q,text){const qs=toks(q);if(!qs.length)return 0;const ts=toks(text);let sc=0;for(const w of qs){let best=0;for(const t of ts){if(t===w)best=Math.max(best,3);else if(t.startsWith(w)||w.startsWith(t)&&t.length>2)best=Math.max(best,2);else if(w.length>3&&lev(w,t)<=(w.length>6?2:1))best=Math.max(best,1.5);}sc+=best;}return sc/qs.length;}
+function searchBox(){const res=h("div",{class:"list"});
+  const inp=h("input",{type:"search",id:"food-search",enterkeyhint:"search",placeholder:"Search or add a food","aria-label":"Search or describe a food",value:S.q||"",oninput:e=>{S.q=e.target.value;paint();},onkeydown:e=>{if(e.key==="Enter"&&sample&&(S.q||"").trim().length>1){e.preventDefault();findAI();}}});
+  function paint(){const raw=(S.q||"").trim();const q=raw.toLowerCase();if(q.length<2){put(res);return;}
+    const all=[...S.foods.values()];
+    const rank=(arr,txt)=>arr.map(x=>[x,fuzzy(q,txt(x))]).filter(x=>x[1]>=1.2).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+    const mine=rank(all.filter(f=>f.status!=="pending"&&(visible(f)||S.view==="foods")),f=>f.dish+" "+fromText(f)).slice(0,5);
+    const deck=rank(deckItems(true),i=>i.dish+" "+fromText(i)).slice(0,6);
+    const ai=S.ai&&S.ai.q===q?S.ai:null;const aiItems=ai&&ai.items?ai.items.filter(i=>!all.some(f=>sameKind(f,i))):null;
+    put(res,
+      mine.length&&[h("p",{class:"small muted"},"Already sorted"),mine.map(f=>h("button",{class:"frow",onclick:()=>editFood(f)},thumbOf(f),h("span",{class:"grow"},h("strong",null,f.dish),h("br"),h("span",{class:"small muted"},fromText(f))),stTag(f)))],
+      deck.length&&[h("p",{class:"small muted"},"Not sorted yet"),deck.map(i=>kindRow(i,paint))],
+      ai&&ai.busy&&h("p",{class:"small muted"},"Looking it up… this can take up to a minute."),
+      ai&&ai.err&&h("p",{class:"small"},ai.err),
+      aiItems&&[h("p",{class:"small muted"},"Best guesses from Claude, closest first. Check the name on the package."),aiItems.length?aiItems.map(i=>h("div",null,kindRow(i,paint),i.why&&h("p",{class:"small muted",style:"margin:4px 4px 0"},i.why))):h("p",{class:"small muted"},"Nothing new found. Try describing it differently, or add it yourself.")],
+      h("div",{class:"row"},sample&&!(ai&&ai.busy)&&h("button",{class:"btn grow"+(mine.length||deck.length?"":" primary"),onclick:findAI},aiItems?"Look again":"Look it up"),h("button",{class:"btn grow",onclick:()=>editFood(newFood({dish:raw}))},"Add “"+raw+"” myself")));}
+  async function findAI(){const q=(S.q||"").trim();if(!q||!sample)return;const key=q.toLowerCase();const prev=S.ai&&S.ai.q===key&&S.ai.items?S.ai.items:[];S.ai={q:key,busy:true};paint();try{
+      const r=await sample.json('A parent is adding foods their teen eats to a list, and may not remember the exact product name. They typed: "'+q+'".\nWork out what specific product or menu item they most likely mean. Handle loose descriptions: a store\'s own brand (for example Trader Joe\'s, Aldi, Costco Kirkland, Target Good & Gather, Walmart Great Value), knockoffs described as "off-brand X" or "like X", misspellings, flavors and package descriptions, and chain restaurant items.\n'+(prev.length?"These were already suggested and were not right, so suggest different ones: "+prev.map(label).join("; ")+"\n":"")+'Reply with only a JSON array of up to 6 candidates, most likely first: {"dish":"generic dish name, e.g. Rolled tortilla chips","source":"brand|restaurant","from":"the brand or store or restaurant","item":"the product or menu item name as sold","why":"one short sentence on why it matches","kind":"meal|snack|ingredient|drink","emoji":"one food emoji","texture":["crunchy|soft|smooth|chewy"],"temp":["hot|cold|room"],"flavor":["plain|salty|sweet|savory"]}. Use names as they appear on the package or menu. Include only things you believe are or were really sold.',{cache:false});
+      const items=(Array.isArray(r)?r:[]).filter(x=>x&&x.dish&&x.from).slice(0,6).map(x=>({dish:String(x.dish).slice(0,80),src:x.source==="restaurant"?"restaurant":"brand",from:String(x.from).slice(0,60),variant:String(x.item||"").slice(0,80),why:String(x.why||"").slice(0,160),kind:KINDS.some(k=>k[0]===x.kind)?x.kind:"snack",emoji:String(x.emoji||"").slice(0,4),tags:{tex:pick(x.texture,TEX),temp:pick(x.temp,TEMP),flav:pick(x.flavor,FLAV)},photos:[]}));
+      if(S.ai&&S.ai.q===key){S.ai={q:key,items};paint();}
+    }catch(err){if(S.ai&&S.ai.q===key){S.ai={q:key,err:aiMsg(err)};paint();}}}
+  paint();return h("div",{class:"card"},inp,res);}
+
+/* ---------- Swipe view: one card per exact kind ---------- */
+function deckKey(i){return slug(i.dish+" "+(i.src||"")+" "+(i.from||"")+" "+(i.variant||""));}
+function sameKind(f,i){return same(f.dish,i.dish)&&(f.src||"")===(i.src||"")&&same(f.from,i.from||"")&&same(f.variant,i.variant||"");}
+function dishNo(dish){return[...S.foods.values()].some(f=>same(f.dish,dish)&&f.src==="any"&&f.status==="no");}
+function deckItems(any){const fs=[...S.foods.values()];const skip=new Set(S.deck.skipped||[]);const showR=any||S.settings.restCards;
+  return[...(S.deck.extra||[]),...DECK].filter(i=>i&&i.dish&&(showR||i.src!=="restaurant")&&!skip.has(deckKey(i))&&!dishNo(i.dish)&&!fs.some(f=>sameKind(f,i)));}
+function renderSwipe(){const v=$("#v-swipe");const items=deckItems();const top=items[0];
+  const save=st=>saveKind(top,st);
+  const act=dir=>{if(!top)return;if(dir===0){S.deck.skipped=[...(S.deck.skipped||[]),deckKey(top)];saveDeck();draw();return;}save(dir>0?"yes":"no");};
+  let fly=null;const stack=h("div",{class:"stack"});
+  const card=(i,under,stamps)=>foodCard({...i,title:i.dish,srcText:fromText(i),sub:i.src==="restaurant"?"Restaurant":i.src==="brand"?"Store-bought":""},under,stamps);
+  if(top){if(items[1])stack.append(card(items[1],true));const c=card(top,false,["NO","YES"]);stack.append(c);fly=swipeable(c,()=>act(-1),()=>act(1));}
+  else stack.append(h("div",{class:"fcard"},h("h2",null,"That is the whole deck"),h("p",{class:"muted"},sample?"Tap below for more specific products close to the yes foods.":"Add anything else from the Foods tab.")));
+  const more=sample&&h("button",{class:"btn quiet",onclick:async e=>{e.target.disabled=true;e.target.textContent="Thinking…";try{
+      const fs=[...S.foods.values()];const yes=fs.filter(f=>f.status==="yes"||f.status==="occ").map(label).slice(0,60);const no=fs.filter(f=>f.status==="no").map(label).slice(0,60);
+      const r=await sample.json("A teen with a very limited diet sorts foods by swiping cards. Exact brands matter to her: one brand of a dish can be fine while another is not. Suggest 12 specific store-bought products, each a real brand and product line widely sold in the US, close in texture and flavor to the ones she accepts and unlike the ones she refuses.\nAccepts: "+(yes.join("; ")||"none yet")+"\nRefuses: "+(no.join("; ")||"none yet")+'\nDo not repeat anything listed. Reply with only a JSON array of {"dish":"generic dish","brand":string,"product":"product line or style","kind":"meal|snack|ingredient|drink","emoji":"one food emoji","texture":["crunchy|soft|smooth|chewy"],"temp":["hot|cold|room"],"flavor":["plain|salty|sweet|savory"]}.',{modelTier:"quick",cache:false});
+      const add=(Array.isArray(r)?r:[]).filter(x=>x&&x.dish&&x.brand).map(x=>({dish:String(x.dish).slice(0,80),src:"brand",from:String(x.brand).slice(0,60),variant:String(x.product||"").slice(0,60),kind:KINDS.some(k=>k[0]===x.kind)?x.kind:"meal",emoji:String(x.emoji||"").slice(0,4),tags:{tex:pick(x.texture,TEX),temp:pick(x.temp,TEMP),flav:pick(x.flavor,FLAV)},photos:[]}));
+      S.deck.extra=[...add,...(S.deck.extra||[])].slice(0,60);saveDeck();draw();if(!add.length)toast("No new ideas came back. Try again.");}catch(err){toast(aiMsg(err));draw();}}},"More products like the yes foods");
+  put(v,h("h1",null,"Swipe to sort foods"),searchBox(),h("p",{class:"muted"},"Each card is one exact kind. Right for yes, left for no. "+items.length+" cards left."),stack,
+    h("div",{class:"trio"},h("button",{class:"btn no",disabled:!top,onclick:()=>fly&&fly(-1)},"← No"),h("button",{class:"btn occ",disabled:!top,onclick:()=>{if(top){save("occ");}}},"Sometimes"),h("button",{class:"btn yes",disabled:!top,onclick:()=>fly&&fly(1)},"Yes →")),
+    h("div",{class:"row",style:"justify-content:space-between"},h("button",{class:"btn quiet",disabled:!top,onclick:()=>act(0)},"Not sure, skip"),top&&([...S.foods.values()].some(f=>same(f.dish,top.dish)&&(f.status==="yes"||f.status==="occ"))?
+      h("button",{class:"btn quiet",onclick:()=>{S.deck.skipped=[...(S.deck.skipped||[]),...items.filter(i=>same(i.dish,top.dish)).map(deckKey)];saveDeck();draw();}},"Skip the other "+top.dish.toLowerCase()):
+      h("button",{class:"btn quiet",onclick:()=>{const f=newFood({dish:top.dish,kind:top.kind||"meal",emoji:top.emoji||"",src:"any",status:"no"});saveFood(f);toast("No "+top.dish.toLowerCase()+" of any kind.","Undo",()=>removeFood(f.id));}},"No "+top.dish.toLowerCase()+" at all"))),more,
+    h("details",{class:"card grown"},h("summary",null,"Restaurant cards"),h("p",{class:"small muted"},S.settings.restCards?"Restaurant cards are in the deck.":"Restaurant cards stay out of the deck unless you choose to sort them."),
+      h("button",{class:"btn",onclick:()=>{S.settings={...S.settings,restCards:!S.settings.restCards};saveSettings();}},S.settings.restCards?"Hide restaurant cards":"Show restaurant cards")));
+}
+
+/* ---------- Foods view ---------- */
+function renderFoods(){const v=$("#v-foods");const all=[...S.foods.values()];const F=S.filter;
+  const cnt=k=>all.filter(f=>k==="all"?f.status!=="pending":f.status===k).length;const pend=cnt("pending");if(F==="pending"&&!pend)S.filter="all";
+  const SF=S.storeFilter||"";const inStore=f=>!SF||(SF==="none"?f.src!=="restaurant"&&!foodStores(f).length:foodStores(f).includes(SF));
+  const groups=new Map();for(const f of all){if(F!=="all"&&f.status!==S.filter)continue;if(!inStore(f))continue;const k=slug(f.dish);if(!groups.has(k))groups.set(k,{dish:f.dish,items:[]});groups.get(k).items.push(f);}
+  const gs=[...groups.values()].sort((a,b)=>a.dish.localeCompare(b.dish));
+  const row=f=>f.status==="pending"?h("button",{class:"frow",onclick:()=>whichKinds(f.dish)},h("span",{class:"thumb"},f.emoji||"🍽️"),h("span",{class:"grow"},h("strong",null,"Which kinds?"),h("br"),h("span",{class:"small muted"},"Not suggested until you pick exact kinds")),stTag(f)):
+    h("button",{class:"frow",onclick:()=>editFood(f)},h("span",{class:"thumb"},f.photos.length?h("img",{src:photoURL(f.photos[0]),alt:""}):(f.emoji||"🍽️")),h("span",{class:"grow"},h("strong",null,fromText(f)),h("br"),h("span",{class:"small muted"},[foodStores(f).join(", "),ruleBits(f).join(" · ")].filter(Boolean).join(" · ")||(f.src==="brand"&&!f.photos.length&&assets?"Tap to add a picture":"No special rules"))),stTag(f));
+  put(v,h("h1",null,"Foods"),
+    h("div",{class:"row"},(sample&&aiImages||assets)&&h("label",{class:"btn primary filebtn grow"},"Add from a package photo",h("input",{type:"file",accept:"image/*","aria-label":"Add from a package photo",onchange:e=>{const f=e.target.files[0];e.target.value="";if(f)editFood(newFood({src:"brand"}),f);}})),),searchBox(),
+    h("div",{class:"chips"},[["all","All"],["yes","Yes"],["occ","Sometimes"],["no","No"],...(pend?[["pending","Which kinds?"]]:[])].map(([k,l])=>h("button",{class:"chip"+(S.filter===k?" on":""),"aria-pressed":String(S.filter===k),onclick:()=>{S.filter=k;draw();}},l+" ("+cnt(k)+")"))),
+    h("div",{class:"chips"},[["","Any store"],...stores().map(x=>[x,x]),["none","No store yet"]].map(([k,l])=>h("button",{class:"chip small"+(SF===k?" on":""),"aria-pressed":String(SF===k),onclick:()=>{S.storeFilter=k;draw();}},l))),
+    gs.length?gs.map(g=>h("div",{class:"group"},h("div",{class:"ghead"},h("h2",{class:"grow"},g.dish),h("button",{class:"btn quiet",onclick:()=>whichKinds(g.dish)},"Kinds")),h("div",{class:"list"},g.items.sort((a,b)=>"yocnp".indexOf(a.status[0])-"yocnp".indexOf(b.status[0])).map(row)))):
+    h("div",{class:"card"},h("p",null,"Nothing here yet."),h("p",{class:"muted small"},"The Swipe tab is the fastest start. For exact brands, add a package photo."),h("a",{class:"btn",href:"#swipe"},"Go to Swipe")));
+}
+
+/* ---------- Kitchen view ---------- */
+function stocked(f){return f.status!=="no"&&f.status!=="pending"&&f.src!=="restaurant"&&!f.onlyAt;}
+function onHand(){const m=new Map();for(const f of S.foods.values()){if(!stocked(f))continue;for(const n of needsOf(f)){const k=slug(n)||"item";const it=m.get(k)||{k,name:n,for:[],recent:999,sure:false,brand:f.src==="brand"?f.from:""};it.for.push(label(f));it.recent=Math.min(it.recent,daysAgo(f.lastAte));if(f.status==="yes")it.sure=true;m.set(k,it);}}
+  for(const it of m.values())it.stock=(S.pantry[it.k]&&S.pantry[it.k].stock)||"";return[...m.values()];}
+function stockSeg(it){return h("div",{class:"seg",role:"group","aria-label":"Stock for "+it.name},[["have","Have"],["low","Low"],["out","Out"]].map(([k,l])=>h("button",{class:(it.stock===k?"on "+k:""),"aria-pressed":String(it.stock===k),onclick:()=>setStock(it.name,k)},l)));}
+async function scanKitchen(files,after){
+  const lim=Math.max(1,maxImages);const blobs=[];for(const f of[...files].slice(0,lim))blobs.push(await shrink(f));
+  const items=onHand();const foods=[...S.foods.values()].filter(stocked);
+  const body=h("div",{style:"display:flex;flex-direction:column;gap:16px"},h("p",null,"Looking at "+blobs.length+" photo"+(blobs.length>1?"s":"")+"… this can take up to a minute."),files.length>lim&&h("p",{class:"small muted"},"Only the first "+lim+" photos are used at a time."));
+  openSheet("Kitchen photos",body);
+  try{
+    const r=await sample.json("These photos show the inside of a family's fridge, freezer and/or cabinets. Their teen eats a limited set of foods, and exact brands matter: a different brand of the same food does not count.\nThings they try to keep on hand (id | item):\n"+items.map((it,i)=>"i"+i+" | "+it.name).join("\n")+"\nFoods she accepts at home (id | food | needs):\n"+foods.map((f,i)=>"f"+i+" | "+label(f)+" | "+needsOf(f).join(", ")).join("\n")+'\nReply with only JSON: {"seen":["short names of food items clearly visible"],"items":["ids from the first list that are clearly visible"],"foods":["ids from the second list that could be served now from what is visible"],"unsure":["ids from either list that might be there but you cannot tell, including where you see a different brand of the same thing"]}\nUse only ids from the lists. Do not guess about anything hidden from view.',{images:blobs,cache:false});
+    const ids=a=>Array.isArray(a)?a.map(String):[];
+    const its=ids(r.items).filter(x=>x[0]==="i").map(x=>items[+x.slice(1)]).filter((x,i,a)=>x&&a.indexOf(x)===i);const fs=ids(r.foods).filter(x=>x[0]==="f").map(x=>foods[+x.slice(1)]).filter((x,i,a)=>x&&a.indexOf(x)===i);
+    const uns=ids(r.unsure).map(x=>x[0]==="i"?items[+x.slice(1)]&&items[+x.slice(1)].name:foods[+x.slice(1)]&&label(foods[+x.slice(1)])).filter(Boolean);
+    S.seen={date:today(),ids:fs.map(f=>f.id)};
+    const checked=new Set(its.map(i=>i.k));
+    put(body,
+      h("div",{class:"card"},h("h3",null,"Foods that look possible right now"),fs.length?h("div",{class:"chips"},fs.map(f=>h("span",{class:"tag ok"},label(f)))):h("p",{class:"muted"},"None of the saved foods were clearly visible.")),
+      its.length&&h("div",{class:"card"},h("h3",null,"Mark these as in stock"),its.map(it=>h("label",{class:"row"},h("input",{type:"checkbox",checked:true,id:"sc-"+it.k,onchange:e=>{e.target.checked?checked.add(it.k):checked.delete(it.k);}}),h("span",null,it.name)))),
+      uns.length&&h("div",{class:"card"},h("h3",null,"Could not tell"),h("p",{class:"small muted"},uns.join(", "))),
+      Array.isArray(r.seen)&&r.seen.length&&h("p",{class:"small muted"},"Everything spotted: "+r.seen.map(String).slice(0,40).join(", ")),
+      h("button",{class:"btn primary big",onclick:async()=>{closeSheet();for(const it of its)if(checked.has(it.k))await setStock(it.name,"have");if(after)after();else draw();}},after?"Use this for suggestions":"Done"));
+  }catch(e){put(body,h("p",null,aiMsg(e)),h("button",{class:"btn",onclick:closeSheet},"Close"));}
+}
+function scanBtn(txt,after,cls){return sample&&aiImages&&h("label",{class:"btn filebtn "+(cls||"")},txt,h("input",{type:"file",accept:"image/*",multiple:true,"aria-label":txt,onchange:e=>{const fs=[...e.target.files];e.target.value="";if(fs.length)scanKitchen(fs,after);}}));}
+function byStore(items){const groups=new Map(stores().map(x=>[x,[]]));const none=[];for(const i of items){const st=i.stores.length?i.stores:null;if(!st){none.push(i);continue;}const first=stores().find(x=>st.includes(x))||st[0];if(!groups.has(first))groups.set(first,[]);groups.get(first).push(i);}
+  const out=[...groups.entries()].filter(([,v])=>v.length);if(none.length)out.push(["No store yet",none]);return out;}
+function storeLine(i){return i.stores.length>1?h("span",{class:"small muted"}," · also at "+i.stores.slice(1).join(", ")):null;}
+function pickStore(i){return h("div",{class:"chips"},stores().map(x=>h("button",{class:"chip small",onclick:()=>pantryPut(i.name,{stores:[x]})},x)));}
+function renderKitchen(){const v=$("#v-kitchen");const items=onHand();for(const i of items)i.stores=itemStores(i.name,i.brand);const rank={out:0,low:1,"":2,have:3};items.sort((a,b)=>rank[a.stock]-rank[b.stock]||a.recent-b.recent||a.name.localeCompare(b.name));
+  const shop=items.filter(i=>i.stock==="out"||i.stock==="low").sort((a,b)=>(b.sure-a.sure)||a.recent-b.recent);
+  const sg=byStore(shop);
+  const text=sg.map(([st,list])=>st+"\n"+list.map(i=>"- "+i.name+(i.stock==="low"?" (running low)":"")).join("\n")).join("\n\n");
+  put(v,h("h1",null,"Kitchen"),
+    scanBtn("Check stock with fridge, freezer and cabinet photos",null,"primary"),
+    h("div",{class:"card"},h("div",{class:"row"},h("h2",{class:"grow"},"Shopping list"),shop.length&&h("button",{class:"btn quiet",onclick:async()=>{try{await navigator.clipboard.writeText(text);toast("Copied the list.");}catch(e){openSheet("Shopping list",h("textarea",{rows:"12",readonly:true,id:"shop-text","aria-label":"Shopping list text"},text));}}},"Copy")),
+      shop.length?sg.map(([st,list])=>h("div",{class:"sgroup"},h("h3",null,st),list.map(i=>h("div",{class:"irow"},h("div",{class:"grow"},h("strong",null,i.name)," ",h("span",{class:"tag"+(i.stock==="out"?" warn":"")},i.stock==="out"?"out":"low"),storeLine(i),h("br"),h("span",{class:"small muted"},"For "+i.for.slice(0,3).join(", ")),!i.stores.length&&pickStore(i)),h("button",{class:"btn quiet",onclick:()=>setStock(i.name,"have")},"Got it"))))):h("p",{class:"muted"},items.length?"Nothing marked low or out.":"Once yes foods are saved, what to keep on hand shows up here.")),
+    items.length&&h("div",{class:"card"},h("h2",null,"Keep on hand"),h("p",{class:"small muted"},"Exact brands for yes and sometimes foods eaten at home, grouped by store."),
+      byStore(items).map(([st,list])=>h("div",{class:"sgroup"},h("h3",null,st),list.map(i=>h("div",{class:"irow wrapr"},h("div",{class:"grow"},h("strong",null,i.name),storeLine(i),h("br"),h("span",{class:"small muted"},"For "+i.for.slice(0,3).join(", ")+(i.for.length>3?" and more":"")),!i.stores.length&&pickStore(i)),stockSeg(i)))))),
+    h("details",{class:"card grown"},h("summary",null,"Stores"),h("p",{class:"small muted"},"The stores used for sorting. Tap one to remove it."),
+      h("div",{class:"chips"},stores().map(x=>h("button",{class:"chip",onclick:()=>{S.settings={...S.settings,stores:stores().filter(y=>y!==x)};saveSettings();}},x+" ×"))),
+      h("div",{class:"row"},h("input",{type:"text",id:"new-store",placeholder:"Add a store","aria-label":"Add a store",class:"grow"}),h("button",{class:"btn",onclick:()=>{const i=$("#new-store");const x=(i.value||"").trim();if(x&&!stores().some(y=>same(y,x))){S.settings={...S.settings,stores:[...stores(),x]};saveSettings();}}},"Add"))),phonesCard());
+}
+
+/* ---------- Eat now: quiz then suggestions ---------- */
+function mealGuess(){const hr=new Date().getHours();return hr<10?"breakfast":hr<14?"lunch":hr>=17&&hr<21?"dinner":"snack";}
+function quizSteps(a){a=a||{};const guess=mealGuess();const rs=restaurants();
+  const st=[{k:"meal",q:"Which meal is this?",opts:MEALS.map(([v,l])=>[v,l+(v===guess?" (about that time)":"")])},
+  {k:"where",q:"Where is the food coming from?",opts:[["home","Our kitchen"],...(rs.length?[["rest","A restaurant"]]:[]),...onlyAtPlaces().map(p=>["@"+p,"At "+p]),["out","Somewhere else"]]},
+  ...(a.where==="rest"?[{k:"rest",q:"Which restaurant?",opts:rs.map(r=>[r,r])}]:[]),
+  {k:"hunger",q:"How hungry are you?",opts:[["little","A little"],["medium","Medium"],["very","Very"]]},
+  {k:"tex",q:"What texture sounds okay?",opts:TEX,skip:"Any texture"},
+  {k:"temp",q:"Hot or cold?",opts:TEMP,skip:"Either"},
+  {k:"flav",q:"What kind of taste?",opts:FLAV,skip:"Any taste"},
+  {k:"open",q:"How much energy for food right now?",opts:[["sure","Only my yes foods"],["occ","Sometimes foods are okay too"]]}];
+  return st;}
+function placeOK(f,w,r){const ra=f.src==="restaurant";if(w==="rest")return ra&&!!r&&same(f.from,r);if(ra)return false;if(!w)return!f.onlyAt;if(w==="home")return!f.onlyAt;if(w==="out")return f.src==="any"&&!f.onlyAt;const p=w.slice(1);return same(f.onlyAt,p)||(f.src==="any"&&!f.onlyAt);}
+function totals(dates){const t={};const cov={n:0,withData:0};for(const d of dates)for(const e of S.logs[d]||[]){const f=S.foods.get(e.foodId);cov.n++;if(f&&Object.keys(f.n).length){cov.withData++;for(const k of NKEYS)if(f.n[k]!=null)t[k]=(t[k]||0)+f.n[k]*(e.servings||1);}}return{t,cov};}
+function suggest(a){const t=today();const stock={};for(const k in S.pantry)stock[k]=S.pantry[k].stock;const lowProtein=((totals([t]).t.protein)||0)<target("protein")*.6;const out=[];
+  for(const f of S.foods.values()){if(f.status==="no"||f.status==="pending")continue;if(f.status==="occ"&&(a.open==="sure"||tooSoon(f)))continue;if(f.notToday===t)continue;if(f.times.length&&a.meal&&!f.times.includes(a.meal))continue;if(!placeOK(f,a.where,a.rest))continue;
+    let s=0;const notes=[];
+    for(const dim of["tex","temp","flav"]){const want=a[dim],has=f.tags[dim]||[];if(!want||!has.length)continue;s+=has.includes(want)?3:-4;}
+    if(a.hunger==="very"&&f.kind==="meal")s+=2;if(a.hunger==="little"&&(f.kind==="snack"||f.kind==="drink"))s+=2;
+    if(a.where&&(a.where[0]==="@"||a.where==="rest")&&f.src!=="any")s+=3;
+    if(a.where==="home"){const need=needsOf(f);const outs=need.filter(n=>stock[slug(n)||"item"]==="out");if(outs.length){s-=6;notes.push(["warn","Out of "+outs.join(", ")]);}else if(need.every(n=>stock[slug(n)||"item"]==="have")){s+=2;notes.push(["ok","In stock"]);}}
+    if(S.seen.date===t&&S.seen.ids.includes(f.id)){s+=4;notes.push(["ok","Seen in kitchen photos"]);}
+    if(f.status==="occ"){s-=1;notes.push(["warn","Sometimes food"]);}
+    if(lowProtein&&f.n.protein>=8)s+=1;
+    out.push({f,s,notes});}
+  out.sort((x,y)=>y.s-x.s||daysAgo(y.f.lastAte)-daysAgo(x.f.lastAte));return out.slice(0,8);}
+function logFood(f,meal){const d=today();const e={id:uid("e"),foodId:f.id,name:label(f),meal:meal||"snack",servings:1,ts:Date.now()};S.logs[d]=[...(S.logs[d]||[]),e];saveLog(d);saveFood({...f,lastAte:d});return e;}
+function unlog(d,id){S.logs[d]=(S.logs[d]||[]).filter(e=>e.id!==id);saveLog(d);}
+function renderEat(){const v=$("#v-eat");const fl=S.flow;const t=today();
+  if(!fl){const eaten=S.logs[t]||[];const all=[...S.foods.values()];const ready=all.filter(f=>f.status==="yes"||f.status==="occ").length;const pend=all.filter(f=>f.status==="pending").length;
+    put(v,h("h1",null,"What sounds okay right now?"),
+      !ready?h("div",{class:"card"},h("h2",null,"Start here"),h("p",null,"1. Swipe through cards. Each one is an exact brand, restaurant item or homemade dish."),h("p",null,"2. Add anything else from the Foods tab, or search for it."),h("p",null,"3. Come back here at mealtime for a short list that fits the day."),h("a",{class:"btn primary big",href:"#swipe"},"Start swiping")):
+      [h("p",{class:"muted"},"Seven quick taps, then a short list of foods that fit today."),h("button",{class:"btn primary big",onclick:()=>{S.flow={step:0,a:{}};draw();}},"Start")],
+      pend&&h("a",{class:"card",href:"#foods",style:"text-decoration:none;color:inherit",onclick:()=>{S.filter="pending";}},h("strong",null,pend+" dish"+(pend>1?"es need":" needs")+" exact kinds picked"),h("span",{class:"small muted"},"They are left out of suggestions until then.")),
+      eaten.length&&h("div",{class:"card"},h("h2",null,"Eaten today"),eaten.map(e=>h("div",{class:"row"},h("span",{class:"grow"},e.name),h("span",{class:"tag"},(MEALS.find(m=>m[0]===e.meal)||["","Snack"])[1])))),
+      ready&&h("button",{class:"btn quiet",onclick:quickLog},"Log something already eaten"));return;}
+  if(fl.done){const df=S.foods.get(fl.done.foodId);put(v,h("h1",null,"Logged"),h("div",{class:"card"},h("h2",null,fl.done.name),h("p",{class:"muted"},"Saved to today."),df&&df.howto.length&&[h("h3",null,"Make sure"),df.howto.map(t=>h("p",{class:"how"},"✓ "+t))]),
+      h("button",{class:"btn primary big",onclick:()=>{S.flow=null;draw();}},"Done"),h("button",{class:"btn",onclick:()=>{fl.done=null;draw();}},"Pick something else too"),h("button",{class:"btn quiet",onclick:()=>{unlog(t,fl.done.id);fl.done=null;draw();}},"Undo"));return;}
+  const steps=quizSteps(fl.a);
+  if(fl.step<steps.length){const st=steps[fl.step];const choose=val=>{fl.a[st.k]=val;fl.step++;if(fl.step>=steps.length)fl.list=null;draw();};
+    put(v,h("div",{class:"dots","aria-label":"Question "+(fl.step+1)+" of "+steps.length},steps.map((_,i)=>h("i",{class:i<=fl.step?"on":""}))),h("h1",null,st.q),
+      h("div",{class:"opts"},st.opts.map(([val,l])=>h("button",{class:"btn big",onclick:()=>choose(val)},l)),st.skip&&h("button",{class:"btn big",onclick:()=>choose(null)},st.skip)),
+      h("div",{class:"row"},h("button",{class:"btn quiet",onclick:()=>{if(fl.step===0)S.flow=null;else fl.step--;draw();}},"Back"),h("span",{class:"grow"}),h("button",{class:"btn quiet",onclick:()=>choose(null)},"Not sure, skip")));return;}
+  if(!fl.list)fl.list=suggest(fl.a);
+  const rest=fl.list.filter(x=>S.foods.has(x.f.id)&&S.foods.get(x.f.id).notToday!==t);const top=rest[0];
+  const again=()=>{fl.list=null;draw();};let fly=null;const stack=h("div",{class:"stack"});
+  if(top){const nx=rest[1];if(nx)stack.append(foodCard({...nx.f,title:nx.f.dish,srcText:fromText(nx.f)},true));
+    const c=foodCard({...top.f,title:top.f.dish,srcText:fromText(top.f),bits:[...top.f.howto.map(t=>h("span",{class:"tag how"},"✓ "+t)),...ruleBits(top.f).filter(b=>b!==top.f.howto.join("; ")).filter(b=>!b.startsWith("At most")).map(b=>h("span",{class:"tag"},b)),...top.notes.map(([c2,n])=>h("span",{class:"tag "+c2},n))]},false,["NOT TODAY","THIS ONE"]);stack.append(c);
+    fly=swipeable(c,()=>{saveFood({...top.f,notToday:t});},()=>{fl.done=logFood(top.f,fl.a.meal);draw();});}
+  else stack.append(h("div",{class:"fcard"},h("h2",null,fl.list.length?"That was everything that fits":"Nothing fits those answers"),h("p",{class:"muted"},"Try again with looser answers"+(fl.a.open==="sure"?", or allow sometimes foods.":".")),fl.a.open==="sure"&&h("button",{class:"btn",onclick:()=>{fl.a.open="occ";again();}},"Include sometimes foods")));
+  put(v,h("div",{class:"row"},h("h1",{class:"grow"},"How about this?"),h("span",{class:"muted small"},rest.length+" left")),stack,
+    h("div",{class:"pair"},h("button",{class:"btn no",disabled:!top,onclick:()=>fly&&fly(-1)},"← Not today"),h("button",{class:"btn yes",disabled:!top,onclick:()=>fly&&fly(1)},"This one →")),
+    fl.a.where==="home"&&scanBtn("Narrow it down with kitchen photos",again),
+    h("button",{class:"btn quiet",onclick:()=>{S.flow=null;draw();}},"Start over"));
+}
+function quickLog(){let meal=mealGuess(),showR=false;const body=h("div",{style:"display:flex;flex-direction:column;gap:12px"});
+  const paint=()=>{const fs=[...S.foods.values()].filter(f=>(f.status==="yes"||f.status==="occ")&&(showR?f.src==="restaurant":f.src!=="restaurant")).sort((a,b)=>a.dish.localeCompare(b.dish)||fromText(a).localeCompare(fromText(b)));
+    put(body,chipGroup(MEALS,()=>meal,v=>{meal=v||meal;}),
+      restaurants().length&&h("div",{class:"chips"},[[false,"Home and store food"],[true,"Restaurant food"]].map(([v,l])=>h("button",{class:"chip"+(showR===v?" on":""),"aria-pressed":String(showR===v),onclick:()=>{showR=v;paint();}},l))),
+      h("div",{class:"list"},fs.map(f=>h("button",{class:"frow",onclick:()=>{logFood(f,meal);closeSheet();toast("Logged "+label(f)+".");}},thumbOf(f),h("span",{class:"grow"},h("strong",null,f.dish),h("br"),h("span",{class:"small muted"},fromText(f)))))));};
+  paint();openSheet("Log a food",body);}
+
+/* ---------- Nutrition view ---------- */
+function renderNutrition(){const v=$("#v-nutrition");const t=today();const week=[0,1,2,3,4,5,6].map(daysBack);const dates=S.range==="today"?[t]:week.filter(d=>(S.logs[d]||[]).length);const div=S.range==="today"?1:Math.max(1,dates.length);
+  const{t:tot,cov}=totals(dates);const rows=NUTR.map(([k,l,u])=>{const val=(tot[k]||0)/div,tg=target(k);return{k,l,u,val,tg,pct:Math.min(100,val/tg*100),has:tot[k]!=null};});
+  const low=cov.withData?rows.slice().sort((a,b)=>a.pct-b.pct)[0]:null;
+  const helpers=low?[...S.foods.values()].filter(f=>f.status==="yes"&&visible(f)&&f.n[low.k]>0).sort((a,b)=>b.n[low.k]-a.n[low.k]).slice(0,5):[];
+  const eaten=S.logs[t]||[];
+  put(v,h("h1",null,"Nutrition"),
+    h("div",{class:"chips"},[["today","Today"],["week","Average, last 7 days"]].map(([k,l])=>h("button",{class:"chip"+(S.range===k?" on":""),"aria-pressed":String(S.range===k),onclick:()=>{S.range=k;draw();}},l))),
+    h("div",{class:"card"},cov.n?h("p",{class:"small muted"},cov.withData+" of "+cov.n+" logged foods have nutrition saved, so these are a floor, not the full picture."):h("p",{class:"muted"},"Nothing logged "+(S.range==="today"?"today":"this week")+" yet."),
+      rows.map(r=>h("div",{class:"nrow"},h("strong",null,r.l),h("span",{class:"num small"+(r.pct>=100?"":" muted")},fmt(r.val)+" of "+fmt(r.tg)+" "+r.u+(r.pct>=100?" ✓":"")),h("div",{class:"bar"+(r.pct>=100?" met":""),role:"img","aria-label":r.l+" "+Math.round(r.pct)+" percent of daily target"},h("i",{style:"width:"+r.pct+"%"}))))),
+    low&&helpers.length&&h("div",{class:"card"},h("h2",null,"Yes foods with the most "+low.l.toLowerCase()),helpers.map(f=>h("div",{class:"row"},h("span",{class:"grow"},label(f)),h("span",{class:"num small muted"},fmt(f.n[low.k])+" "+low.u+" per serving"),f.nsrc==="estimate"&&h("span",{class:"tag warn"},"estimate")))),
+    h("div",{class:"card"},h("h2",null,"Eaten today"),eaten.length?eaten.map(e=>h("div",{class:"row"},h("span",{class:"grow"},e.name),h("div",{class:"seg",role:"group","aria-label":"Servings of "+e.name},[[.5,"½"],[1,"1"],[2,"2"]].map(([n,l])=>h("button",{class:e.servings===n?"on":"","aria-pressed":String(e.servings===n),onclick:()=>{S.logs[t]=S.logs[t].map(x=>x.id===e.id?{...x,servings:n}:x);saveLog(t);}},l))),h("button",{class:"btn quiet","aria-label":"Remove "+e.name,onclick:()=>unlog(t,e.id)},"×"))):h("p",{class:"muted"},"Foods picked in Eat now show up here."),S.foods.size>0&&h("button",{class:"btn",onclick:quickLog},"Log a food")),
+    h("button",{class:"btn",onclick:editTargets},"Change daily targets"),
+    h("p",{class:"small muted"},"Default targets are the Dietary Reference Intakes for females aged 14 to 18 from the National Academies. A pediatrician or dietitian can say whether different targets fit better. Calories are left out on purpose. When protein is low for the day, Eat now leans slightly toward higher-protein yes foods."),
+    h("p",{class:"small"},h("a",{href:"https://www.ncbi.nlm.nih.gov/books/NBK56068/"},"Source: Dietary Reference Intakes summary tables")));
+}
+function editTargets(){const d=Object.assign({},S.settings.targets||{});openSheet("Daily targets",h("div",{class:"ngrid"},NUTR.map(([k,l,u,def])=>h("label",{class:"f"},l+" ("+u+")",h("input",{type:"number",inputmode:"decimal",min:"0",step:"any",id:"tg-"+k,value:d[k]>0?d[k]:def,oninput:e=>{d[k]=+e.target.value;}})))),[h("button",{class:"btn grow",onclick:()=>{S.settings.targets={};saveSettings();closeSheet();}},"Reset to defaults"),h("button",{class:"btn primary grow",onclick:()=>{S.settings.targets=d;saveSettings();closeSheet();}},"Save")]);}
+
+/* ---------- routing + render ---------- */
+const VIEWS={eat:renderEat,swipe:renderSwipe,foods:renderFoods,kitchen:renderKitchen,nutrition:renderNutrition};
+let raf=0;function draw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;render();});}
+function render(){const name=VIEWS[location.hash.slice(1)]?location.hash.slice(1):"eat";S.view=name;for(const k in VIEWS)$("#v-"+k).classList.toggle("on",k===name);for(const a of document.querySelectorAll("nav a")){const on=a.dataset.v===name;a.classList.toggle("on",on);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");}
+  const ae=document.activeElement,keep=ae&&ae.id==="food-search"&&ae.closest("#v-"+name);
+  try{VIEWS[name]();}catch(e){console.error(e);}
+  if(keep){const i=$("#v-"+name+" #food-search");if(i){i.focus();const n=i.value.length;try{i.setSelectionRange(n,n);}catch(_){}}}
+  const n=$("#notice");const msg=!S.loaded?"":!S.cloud?"Saving on this phone only. Syncing between phones is not set up yet.":S.syncErr?S.syncErr:"";n.hidden=!msg;n.textContent=msg;}
+addEventListener("hashchange",()=>{closeSheet();render();});
+addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet();if($("#sheet-root").firstChild)return;if((S.view==="swipe"||(S.view==="eat"&&S.flow))&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){const b=$("#v-"+S.view+" :is(.pair,.trio) .btn."+(e.key==="ArrowLeft"?"no":"yes"));if(b&&!b.disabled)b.click();}});
+
+/* ---------- start ---------- */
+/* ---------- sync: Firebase (Firestore + anonymous sign-in) ---------- */
+const FB="https://www.gstatic.com/firebasejs/10.12.2/";
+function familyCode(){const u=new URL(location.href);let f=u.searchParams.get("f");try{if(f)localStorage.setItem("yesfoods.family",f);else f=localStorage.getItem("yesfoods.family");}catch(e){}
+  if(!f){const a=new Uint8Array(15);crypto.getRandomValues(a);f=[...a].map(x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("");try{localStorage.setItem("yesfoods.family",f);}catch(e){}}
+  if(u.searchParams.get("f")!==f){u.searchParams.set("f",f);history.replaceState(null,"",u.toString());}return f;}
+function shareLink(){const u=new URL(location.href);u.hash="";u.search="?f="+S.family;return u.toString();}
+async function firebaseDB(cfg,fam){
+  const[{initializeApp},fs,au]=await Promise.all([import(FB+"firebase-app.js"),import(FB+"firebase-firestore.js"),import(FB+"firebase-auth.js")]);
+  const app=initializeApp(cfg);await au.signInAnonymously(au.getAuth(app));
+  const fdb=fs.getFirestore(app);const base="families/"+fam+"/";
+  const err=e=>({code:"unavailable",message:String(e&&e.message||e)});
+  const wrap=snap=>({docs:snap.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()}))});
+  const col=(path,filters)=>{const ref=fs.collection(fdb,base+path);return{where:(f,op,v)=>col(path,[...(filters||[]),fs.where(f,op,v)]),
+    onSnapshot:(next,error)=>fs.onSnapshot(filters&&filters.length?fs.query(ref,...filters):ref,x=>next(wrap(x)),e=>error&&error(err(e)))};};
+  return{doc:p=>{const r=fs.doc(fdb,base+p);return{set:d=>fs.setDoc(r,d),update:d=>fs.setDoc(r,d,{merge:true}),delete:()=>fs.deleteDoc(r)};},collection:p=>col(p)};
+}
+function photoStore(){return{
+  upload:async blob=>{const b=await shrink(blob,520);const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b);});const id=uid("ph");S.photos[id]=data;await db.doc("photos/"+id).set({data});return{id};},
+  delete:async id=>{if(String(id).startsWith("ph"))await db.doc("photos/"+id).delete();}};}
+async function init(){
+  try{BRANDPICS=await fetch("img/brands.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{});}catch(e){BRANDPICS={};}
+  S.family=familyCode();localLoad();render();
+  const cfg=window.YESFOODS_FIREBASE;
+  if(!cfg||!cfg.apiKey){S.loaded=true;render();return;}
+  let d;try{d=await firebaseDB(cfg,S.family);}catch(e){console.warn(e);S.loaded=true;S.syncErr="Could not reach the shared list, so changes are saved on this phone only for now.";render();return;}
+  db=d;assets=photoStore();S.cloud=true;S.foods=new Map();S.logs={};S.pantry={};S.settings={targets:{}};S.deck={skipped:[],extra:[]};
+  let got=0;const slow=setTimeout(()=>{if(!S.loaded){const n=$("#notice");n.hidden=false;n.textContent="Still loading the saved list. If this stays, check the connection.";}},10000);
+  const ok=()=>{if(++got>=3){S.loaded=true;clearTimeout(slow);}draw();};const fail=e=>{S.loaded=true;clearTimeout(slow);S.syncErr="Lost the connection to the shared list. Reload to try again.";console.warn(e);draw();};
+  db.collection("foods").onSnapshot(snap=>{const m=new Map();for(const doc of snap.docs){const f=norm(Object.assign(clone(doc.data()),{id:doc.id}));m.set(doc.id,f);}S.foods=m;ok();},fail);
+  db.collection("log").where("d",">=",daysBack(13)).onSnapshot(snap=>{const l={};for(const doc of snap.docs){const x=doc.data();l[doc.id]=clone(x.entries||[]);}S.logs=l;ok();},fail);
+  db.collection("meta").onSnapshot(snap=>{for(const doc of snap.docs){const x=clone(doc.data());if(doc.id==="pantry"){S.pantry=x.items||{};S.pantryExists=true;}if(doc.id==="settings")S.settings=Object.assign({targets:{}},x);if(doc.id==="deck")S.deck=normDeck(x);}ok();},fail);
+  db.collection("photos").onSnapshot(snap=>{const p={};for(const doc of snap.docs)p[doc.id]=doc.data().data;S.photos=p;draw();},()=>{});
+  render();
+}
+/* ---------- phones and backup ---------- */
+function backupText(){return JSON.stringify({foods:[...S.foods.values()],pantry:S.pantry,settings:S.settings,deck:S.deck});}
+async function restore(text){let j;try{j=JSON.parse(text);}catch(e){toast("That backup could not be read. Paste the whole thing.");return;}
+  for(const f of j.foods||[])await saveFood(norm(f));
+  if(j.pantry){S.pantry=Object.assign({},S.pantry,j.pantry);await write("meta/pantry",()=>{S.pantryExists=true;return db.doc("meta/pantry").set({items:clone(S.pantry)});});}
+  if(j.settings){S.settings=Object.assign({},S.settings,j.settings);await saveSettings();}
+  if(j.deck){S.deck=normDeck(j.deck);await saveDeck();}
+  toast("Restored "+(j.foods||[]).length+" foods.");}
+function phonesCard(){const ta=h("textarea",{rows:"4",id:"restore-text","aria-label":"Paste a backup",placeholder:"Paste a backup here"});
+  return h("details",{class:"card grown"},h("summary",null,"Phones and backup"),
+    h("p",{class:"small muted"},S.cloud?"Open this link on another phone to share the same list:":"Syncing isn't set up yet, so this list lives on this phone only."),
+    S.cloud&&h("div",{class:"row"},h("input",{type:"text",readonly:true,value:shareLink(),id:"share-link","aria-label":"Link for another phone",class:"grow"}),h("button",{class:"btn",onclick:async()=>{try{await navigator.clipboard.writeText(shareLink());toast("Copied the link.");}catch(e){$("#share-link").select();}}},"Copy")),
+    h("button",{class:"btn",onclick:async()=>{try{await navigator.clipboard.writeText(backupText());toast("Copied a backup.");}catch(e){openSheet("Backup",h("textarea",{rows:"10",readonly:true,id:"backup-text","aria-label":"Backup"},backupText()));}}},"Copy a backup"),
+    ta,h("button",{class:"btn",onclick:()=>{if(ta.value.trim())restore(ta.value.trim());}},"Restore from backup"));}
+init();
+
+</script>
+</body>
+</html>
