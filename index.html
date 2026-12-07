@@ -343,9 +343,9 @@ function closeSheet(){put($("#sheet-root"));}
 function chipGroup(opts,get,set,multi){const wrap=h("div",{class:"chips"});const paint=()=>{put(wrap,opts.map(([v,l])=>{const on=multi?get().includes(v):get()===v;return h("button",{class:"chip"+(on?" on":""),type:"button","aria-pressed":String(on),onclick:()=>{if(multi){const a=get().slice();const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);set(a);}else set(on?null:v);paint();}},l);}));};paint();return wrap;}
 function statusSeg(cur,onPick,name){return h("div",{class:"seg",role:"group","aria-label":"Is this a yes: "+(name||"it")},STATUS.map(([k,l])=>h("button",{type:"button",class:cur===k?"on st-"+k:"","aria-pressed":String(cur===k),onclick:()=>onPick(k)},l)));}
 
-/* ---------- photos + Claude ---------- */
+/* ---------- photos + AI helper ---------- */
 async function shrink(file,max=1500){try{const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(res=>c.toBlob(res,"image/jpeg",.82));return b||file;}catch(e){return file;}}
-function aiMsg(e){switch(e&&e.code){case"not_granted":case"sampling_disabled":case"not_declared":case"capability_disabled":return"Claude is turned off for this page, so this step is skipped.";case"rate_limited":return"Claude is busy or at its limit. Try again later.";case"image_rejected":return"That photo could not be read. Try a different one.";case"images_unavailable":return"Photos cannot be sent to Claude from this device.";case"refused":return"Claude could not help with that photo.";case"invalid_json":return"The answer came back garbled. Try again.";default:return"Could not reach Claude. Try again.";}}
+function aiMsg(e){switch(e&&e.code){case"not_granted":case"sampling_disabled":case"not_declared":case"capability_disabled":return"The AI helper is turned off, so this step is skipped.";case"rate_limited":return"The AI helper is busy or at its daily limit. Try again later.";case"image_rejected":return"That photo could not be read. Try a different one.";case"images_unavailable":return"Photos cannot be sent to the AI helper from this device.";case"refused":return"The AI helper could not help with that photo.";case"invalid_json":return"The answer came back garbled. Try again.";default:return"Could not reach the AI helper. Try again.";}}
 const NKEYS=NUTR.map(n=>n[0]);
 const NJSON='{"protein":grams,"calcium":mg,"iron":mg,"vitD":mcg,"vitC":mg,"vitA":mcg,"b12":mcg,"folate":mcg,"zinc":mg}';
 function cleanN(o){const n={};if(o&&typeof o==="object")for(const k of NKEYS){const v=Number(o[k]);if(o[k]!=null&&isFinite(v)&&v>=0)n[k]=v;}return n;}
@@ -415,7 +415,7 @@ function editFood(orig,blob){
       d.status!=="no"&&h("div",{class:"card"},h("div",{class:"row"},h("h3",{class:"grow"},"Nutrition per serving"),d.nsrc==="label"&&h("span",{class:"tag ok"},"from label"),d.nsrc==="estimate"&&h("span",{class:"tag warn"},"estimate"),d.nsrc==="manual"&&h("span",{class:"tag"},"typed in")),
         field("Serving","serving","e.g. 1 cup prepared"),
         h("div",{class:"ngrid"},NUTR.map(([k,l,u])=>h("label",{class:"f"},l+" ("+u+")",h("input",{type:"number",inputmode:"decimal",min:"0",step:"any",id:"ed-n-"+k,value:d.n[k]!=null?d.n[k]:"",oninput:e=>{const v=e.target.value;if(v===""||!isFinite(+v))delete d.n[k];else d.n[k]=+v;d.nsrc="manual";}})))),
-        sample&&h("button",{class:"btn quiet",type:"button",onclick:async e=>{if(!d.dish){status.textContent="Add the dish first.";return;}e.target.disabled=true;e.target.textContent="Estimating…";try{const r=await estimateN(d);const n=cleanN(r.nutrition);if(Object.keys(n).length){d.n=n;d.nsrc="estimate";d.serving=String(r.serving||d.serving||"").slice(0,60);}paint();}catch(err){status.textContent=aiMsg(err);e.target.disabled=false;e.target.textContent="Estimate with Claude (not from a label)";}}},"Estimate with Claude (not from a label)")),
+        sample&&h("button",{class:"btn quiet",type:"button",onclick:async e=>{if(!d.dish){status.textContent="Add the dish first.";return;}e.target.disabled=true;e.target.textContent="Estimating…";try{const r=await estimateN(d);const n=cleanN(r.nutrition);if(Object.keys(n).length){d.n=n;d.nsrc="estimate";d.serving=String(r.serving||d.serving||"").slice(0,60);}paint();}catch(err){status.textContent=aiMsg(err);e.target.disabled=false;e.target.textContent="Estimate with AI (not from a label)";}}},"Estimate with AI (not from a label)")),
       !isNew&&h("button",{class:"btn no",type:"button",onclick:()=>{const f=S.foods.get(d.id);removeFood(d.id);closeSheet();toast("Removed "+label(f)+".","Undo",()=>saveFood(f));}},"Remove this one"));
   }
   paint();
@@ -454,7 +454,7 @@ function whichKinds(dish,meta){
         sample&&!sugg&&h("button",{class:"btn quiet",onclick:async e=>{e.target.disabled=true;e.target.textContent="Looking…";try{
             const r=await sample.json("List up to 10 widely sold store-bought versions of \""+dish+"\" in the US, as specific products. Reply with only a JSON array of {\"brand\":string,\"product\":\"product line or style, or empty\"}. Include only products you are confident exist.",{modelTier:"quick",cache:{gcTime:86400000}});
             sugg=(Array.isArray(r)?r:[]).filter(x=>x&&x.brand).slice(0,10).map(x=>({src:"brand",from:String(x.brand).slice(0,60),variant:String(x.product||"").slice(0,60)}));paint();}catch(err){note.textContent=aiMsg(err);e.target.disabled=false;e.target.textContent="Show common store brands";}}},"Show common store brands")),
-      list&&h("div",{class:"card"},h("h3",null,"Common store brands"),h("p",{class:"small muted"},"Suggested by Claude. Mark only the ones you know about."),list.length?list.map(s=>h("div",{class:"irow"},h("span",{class:"grow"},fromText(s)),statusSeg(null,st=>addKind(s.src,s.from,s.variant,st),fromText(s)))):h("p",{class:"muted"},"All of them are marked.")),
+      list&&h("div",{class:"card"},h("h3",null,"Common store brands"),h("p",{class:"small muted"},"Suggested by AI. Mark only the ones you know about."),list.length?list.map(s=>h("div",{class:"irow"},h("span",{class:"grow"},fromText(s)),statusSeg(null,st=>addKind(s.src,s.from,s.variant,st),fromText(s)))):h("p",{class:"muted"},"All of them are marked.")),
       note);
   }
   paint();
@@ -493,7 +493,7 @@ function searchBox(){const res=h("div",{class:"list"});
       deck.length&&[h("p",{class:"small muted"},"Not sorted yet"),deck.map(i=>kindRow(i,paint))],
       ai&&ai.busy&&h("p",{class:"small muted"},"Looking it up… this can take up to a minute."),
       ai&&ai.err&&h("p",{class:"small"},ai.err),
-      aiItems&&[h("p",{class:"small muted"},"Best guesses from Claude, closest first. Check the name on the package."),aiItems.length?aiItems.map(i=>h("div",null,kindRow(i,paint),i.why&&h("p",{class:"small muted",style:"margin:4px 4px 0"},i.why))):h("p",{class:"small muted"},"Nothing new found. Try describing it differently, or add it yourself.")],
+      aiItems&&[h("p",{class:"small muted"},"Best guesses from AI, closest first. Check the name on the package."),aiItems.length?aiItems.map(i=>h("div",null,kindRow(i,paint),i.why&&h("p",{class:"small muted",style:"margin:4px 4px 0"},i.why))):h("p",{class:"small muted"},"Nothing new found. Try describing it differently, or add it yourself.")],
       h("div",{class:"row"},sample&&!(ai&&ai.busy)&&h("button",{class:"btn grow"+(mine.length||deck.length?"":" primary"),onclick:findAI},aiItems?"Look again":"Look it up"),h("button",{class:"btn grow",onclick:()=>editFood(newFood({dish:raw}))},"Add “"+raw+"” myself")));}
   async function findAI(){const q=(S.q||"").trim();if(!q||!sample)return;const key=q.toLowerCase();const prev=S.ai&&S.ai.q===key&&S.ai.items?S.ai.items:[];S.ai={q:key,busy:true};paint();try{
       const r=await sample.json('A parent is adding foods their teen eats to a list, and may not remember the exact product name. They typed: "'+q+'".\nWork out what specific product or menu item they most likely mean. Handle loose descriptions: a store\'s own brand (for example Trader Joe\'s, Aldi, Costco Kirkland, Target Good & Gather, Walmart Great Value), knockoffs described as "off-brand X" or "like X", misspellings, flavors and package descriptions, and chain restaurant items.\n'+(prev.length?"These were already suggested and were not right, so suggest different ones: "+prev.map(label).join("; ")+"\n":"")+'Reply with only a JSON array of up to 6 candidates, most likely first: {"dish":"generic dish name, e.g. Rolled tortilla chips","source":"brand|restaurant","from":"the brand or store or restaurant","item":"the product or menu item name as sold","why":"one short sentence on why it matches","kind":"meal|snack|ingredient|drink","emoji":"one food emoji","texture":["crunchy|soft|smooth|chewy"],"temp":["hot|cold|room"],"flavor":["plain|salty|sweet|savory"]}. Use names as they appear on the package or menu. Include only things you believe are or were really sold.',{cache:false});
@@ -683,6 +683,34 @@ function render(){const name=VIEWS[location.hash.slice(1)]?location.hash.slice(1
 addEventListener("hashchange",()=>{closeSheet();render();});
 addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet();if($("#sheet-root").firstChild)return;if((S.view==="swipe"||(S.view==="eat"&&S.flow))&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){const b=$("#v-"+S.view+" :is(.pair,.trio) .btn."+(e.key==="ArrowLeft"?"no":"yes"));if(b&&!b.disabled)b.click();}});
 
+/* ---------- AI helper: Gemini through the Cloudflare Worker in ai-worker/ ---------- */
+function geminiSample(url){
+  const cache=new Map();
+  const toB64=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=rej;fr.readAsDataURL(b);});
+  const fail=(code,message,text)=>Object.assign(new Error(message||code),{code,message:message||code,text});
+  const parseJ=t=>{const s=String(t||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/```\s*$/,"");try{return JSON.parse(s);}catch(e){throw fail("invalid_json","",t);}};
+  async function ask(input,opts,json){opts=opts||{};
+    const msgs=typeof input==="string"?[{role:"user",content:input}]:input;
+    const contents=msgs.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:String(m.content)}]}));
+    const imgs=(opts.images||[]).slice(0,maxImages);
+    if(imgs.length){const last=contents[contents.length-1];for(const b of imgs){const s=await shrink(b,1280);last.parts.push({inline_data:{mime_type:s.type||"image/jpeg",data:await toB64(s)}});}}
+    const body={contents};if(json)body.generationConfig={responseMimeType:"application/json"};
+    const key=opts.cache&&!imgs.length?(json?"j":"t")+(opts.modelTier||"")+JSON.stringify(contents):null;
+    const hit=key&&cache.get(key);if(hit&&hit.t>Date.now())return hit.v;
+    let r;try{r=await fetch(url+"?tier="+(opts.modelTier==="quick"?"quick":"default"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:opts.signal});}
+    catch(e){if(e&&e.name==="AbortError")throw e;throw fail("unavailable");}
+    if(r.status===429||r.status===503)throw fail("rate_limited");
+    let j=null;try{j=await r.json();}catch(e){}
+    if(!r.ok)throw fail(r.status===400&&imgs.length?"image_rejected":"unavailable",j&&j.error&&j.error.message);
+    const c=j&&j.candidates&&j.candidates[0];
+    if(!c||!c.content)throw fail(imgs.length?"refused":"unavailable",j&&j.promptFeedback&&j.promptFeedback.blockReason);
+    const text=(c.content.parts||[]).filter(p=>!p.thought&&typeof p.text==="string").map(p=>p.text).join("");
+    if(opts.onText)try{opts.onText({text,delta:text});}catch(e){}
+    const v=json?parseJ(text):{text,truncated:c.finishReason==="MAX_TOKENS"};
+    if(key)cache.set(key,{v,t:Date.now()+((typeof opts.cache==="object"&&opts.cache.gcTime)||300000)});
+    return v;}
+  const f=(input,opts)=>ask(input,opts,false);f.json=(input,opts)=>ask(input,opts,true);f.limits=async()=>({images:true});return f;}
+
 /* ---------- start ---------- */
 /* ---------- sync: Firebase (Firestore + anonymous sign-in) ---------- */
 const FB="https://www.gstatic.com/firebasejs/10.12.2/";
@@ -705,6 +733,7 @@ function photoStore(){return{
   delete:async id=>{if(String(id).startsWith("ph"))await db.doc("photos/"+id).delete();}};}
 async function init(){
   try{BRANDPICS=await fetch("img/brands.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{});}catch(e){BRANDPICS={};}
+  if(window.YESFOODS_AI){sample=geminiSample(window.YESFOODS_AI);aiImages=true;}
   S.family=familyCode();localLoad();render();
   const cfg=window.YESFOODS_FIREBASE;
   if(!cfg||!cfg.apiKey){S.loaded=true;render();return;}

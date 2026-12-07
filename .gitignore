@@ -1,2 +1,4 @@
 food-app-site.zip
 food-app-backup.txt
+.wrangler/
+.dev.vars*

@@ -8,3 +8,6 @@ window.YESFOODS_FIREBASE = {
   appId: "1:944225531196:web:c5e19da1df5f624e111a39",
   measurementId: "G-HHJ4YFETGE"
 };
+
+/* The Cloudflare Worker in ai-worker/ that passes AI requests to Gemini. Leave empty to turn the AI features off. */
+window.YESFOODS_AI = "https://food-app-ai.ttiresearch-dani.workers.dev";
