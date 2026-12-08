@@ -3,7 +3,9 @@
 // The request body is forwarded unread to keep CPU time low.
 
 const ORIGINS = ["https://carlygaejepsen.github.io", "http://127.0.0.1:8765", "http://localhost:8765"];
-const MODELS = { quick: "gemini-3.5-flash-lite", default: "gemini-3.8-flash" };
+// Every request uses the quick model: the stronger one (gemini-3.8-flash) was
+// timing out, and the quick one answers in seconds.
+const MODEL = "gemini-3.5-flash-lite";
 
 function cors(origin) {
   return {
@@ -23,16 +25,10 @@ export default {
     if (request.method !== "POST") return new Response("Use POST", { status: 405, headers: cors(origin) });
     if (!env.GEMINI_API_KEY) return new Response("The Gemini key is not set", { status: 500, headers: cors(origin) });
 
-    const tier = new URL(request.url).searchParams.get("tier");
-    const model = MODELS[tier] || MODELS.default;
     const body = await request.arrayBuffer();
-    const call = m => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m +
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL +
       ":generateContent?key=" + encodeURIComponent(env.GEMINI_API_KEY),
       { method: "POST", headers: { "Content-Type": "application/json" }, body });
-
-    // When the stronger model is busy or over its limit, answer with the quick one.
-    let r = await call(model);
-    if ((r.status === 503 || r.status === 429) && model !== MODELS.quick) r = await call(MODELS.quick);
     return new Response(r.body, {
       status: r.status,
       headers: { ...cors(origin), "Content-Type": r.headers.get("Content-Type") || "application/json" },

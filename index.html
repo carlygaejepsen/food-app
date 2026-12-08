@@ -153,6 +153,9 @@ function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slic
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function fmt(n){if(n==null)return "";return n>=100?String(Math.round(n)):String(Math.round(n*10)/10);}
 function same(a,b){return slug(a)===slug(b);}
+/* Near copies: "Plain buttered egg noodles" and "Buttered noodles" share their main words once filler words are dropped. */
+const NEARSTOP=new Set("plain salted buttered butter crispy crunchy soft warm hot cold steamed seasoned white classic original homemade lightly with and of the a an mini fresh simple".split(" "));
+function nearDish(a,b){const core=s=>slug(s).split("-").filter(w=>w&&!NEARSTOP.has(w)).map(w=>w.replace(/(es|s|ed)$/,""));const A=core(a),B=core(b);if(!A.length||!B.length)return same(a,b);return A.every(w=>B.includes(w))||B.every(w=>A.includes(w));}
 
 /* ---------- reference data ---------- */
 const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snack"]];
@@ -514,12 +517,16 @@ function renderSwipe(){const v=$("#v-swipe");const items=deckItems();const top=i
   let fly=null;const stack=h("div",{class:"stack"});
   const card=(i,under,stamps)=>foodCard({...i,title:i.dish,srcText:fromText(i),sub:i.src==="restaurant"?"Restaurant":i.src==="brand"?"Store-bought":""},under,stamps);
   if(top){if(items[1])stack.append(card(items[1],true));const c=card(top,false,["NO","YES"]);stack.append(c);fly=swipeable(c,()=>act(-1),()=>act(1));}
-  else stack.append(h("div",{class:"fcard"},h("h2",null,"That is the whole deck"),h("p",{class:"muted"},sample?"Tap below for more specific products close to the yes foods.":"Add anything else from the Foods tab.")));
+  else stack.append(h("div",{class:"fcard"},h("h2",null,"That is the whole deck"),h("p",{class:"muted"},sample?"Tap below for new dishes close to the yes foods.":"Add anything else from the Foods tab.")));
   const more=sample&&h("button",{class:"btn quiet",onclick:async e=>{e.target.disabled=true;e.target.textContent="Thinking…";try{
-      const fs=[...S.foods.values()];const yes=fs.filter(f=>f.status==="yes"||f.status==="occ").map(label).slice(0,60);const no=fs.filter(f=>f.status==="no").map(label).slice(0,60);
-      const r=await sample.json("A teen with a very limited diet sorts foods by swiping cards. Exact brands matter to her: one brand of a dish can be fine while another is not. Suggest 12 specific store-bought products, each a real brand and product line widely sold in the US, close in texture and flavor to the ones she accepts and unlike the ones she refuses.\nAccepts: "+(yes.join("; ")||"none yet")+"\nRefuses: "+(no.join("; ")||"none yet")+'\nDo not repeat anything listed. Reply with only a JSON array of {"dish":"generic dish","brand":string,"product":"product line or style","kind":"meal|snack|ingredient|drink","emoji":"one food emoji","texture":["crunchy|soft|smooth|chewy"],"temp":["hot|cold|room"],"flavor":["plain|salty|sweet|savory"]}.',{modelTier:"quick",cache:false});
-      const add=(Array.isArray(r)?r:[]).filter(x=>x&&x.dish&&x.brand).map(x=>({dish:String(x.dish).slice(0,80),src:"brand",from:String(x.brand).slice(0,60),variant:String(x.product||"").slice(0,60),kind:KINDS.some(k=>k[0]===x.kind)?x.kind:"meal",emoji:String(x.emoji||"").slice(0,4),tags:{tex:pick(x.texture,TEX),temp:pick(x.temp,TEMP),flav:pick(x.flavor,FLAV)},photos:[]}));
-      S.deck.extra=[...add,...(S.deck.extra||[])].slice(0,60);saveDeck();draw();if(!add.length)toast("No new ideas came back. Try again.");}catch(err){toast(aiMsg(err));draw();}}},"More products like the yes foods");
+      const fs=[...S.foods.values()];const tagText=f=>{const t=[...(f.tags.tex||[]),...(f.tags.temp||[]),...(f.tags.flav||[])];return label(f)+(t.length?" ["+t.join(", ")+"]":"");};
+      const yes=fs.filter(f=>f.status==="yes").map(tagText);const occ=fs.filter(f=>f.status==="occ").map(tagText);const no=fs.filter(f=>f.status==="no").map(label);
+      // Every dish she has sorted or that is already in the deck, so the AI does not suggest it again.
+      const shown=[...new Set([...fs,...(S.deck.extra||[]),...DECK].map(i=>i&&i.dish&&String(i.dish).toLowerCase()).filter(Boolean))];
+      const r=await sample.json("A teen with a very limited diet sorts foods by swiping cards. Suggest 20 dishes or foods she has not been shown yet that she might accept: close in texture, temperature and taste to what she accepts, unlike what she refuses. She already knows which brands she likes of the foods below, so suggest whole new dishes, not other brands or versions of these. A plainer, salted, buttered or differently cooked version of a listed dish counts as the same dish.\nAccepts: "+(yes.join("; ")||"none yet")+"\nSometimes accepts: "+(occ.join("; ")||"none yet")+"\nRefuses: "+(no.join("; ")||"none yet")+"\nAlready shown, do not suggest these or near copies of them: "+shown.join("; ")+'\nReply with only a JSON array of {"dish":"its short everyday name with no describing words, e.g. Popcorn or Fried rice","kind":"meal|snack|ingredient|drink","emoji":"one food emoji","texture":["crunchy|soft|smooth|chewy"],"temp":["hot|cold|room"],"flavor":["plain|salty|sweet|savory"]}.',{cache:false});
+      const add=[];for(const x of(Array.isArray(r)?r:[])){if(!x||!x.dish)continue;const dish=String(x.dish).replace(/^plain\s+/i,"").slice(0,80);if(!dish)continue;if(shown.some(d=>nearDish(d,dish))||add.some(a=>nearDish(a.dish,dish)))continue;
+        add.push({dish,src:"any",from:"",variant:"",kind:KINDS.some(k=>k[0]===x.kind)?x.kind:"meal",emoji:String(x.emoji||"").slice(0,4),tags:{tex:pick(x.texture,TEX),temp:pick(x.temp,TEMP),flav:pick(x.flavor,FLAV)},photos:[]});}
+      add.splice(12);S.deck.extra=[...add,...(S.deck.extra||[]).filter(i=>i&&!fs.some(f=>sameKind(f,i)))].slice(0,60);saveDeck();draw();if(!add.length)toast("No new ideas came back. Try again.");}catch(err){toast(aiMsg(err));draw();}}},"New dishes like the yes foods");
   put(v,h("h1",null,"Swipe to sort foods"),searchBox(),h("p",{class:"muted"},"Each card is one exact kind. Right for yes, left for no. "+items.length+" cards left."),stack,
     h("div",{class:"trio"},h("button",{class:"btn no",disabled:!top,onclick:()=>fly&&fly(-1)},"← No"),h("button",{class:"btn occ",disabled:!top,onclick:()=>{if(top){save("occ");}}},"Sometimes"),h("button",{class:"btn yes",disabled:!top,onclick:()=>fly&&fly(1)},"Yes →")),
     h("div",{class:"row",style:"justify-content:space-between"},h("button",{class:"btn quiet",disabled:!top,onclick:()=>act(0)},"Not sure, skip"),top&&([...S.foods.values()].some(f=>same(f.dish,top.dish)&&(f.status==="yes"||f.status==="occ"))?
@@ -697,8 +704,10 @@ function geminiSample(url){
     const body={contents};if(json)body.generationConfig={responseMimeType:"application/json"};
     const key=opts.cache&&!imgs.length?(json?"j":"t")+(opts.modelTier||"")+JSON.stringify(contents):null;
     const hit=key&&cache.get(key);if(hit&&hit.t>Date.now())return hit.v;
-    let r;try{r=await fetch(url+"?tier="+(opts.modelTier==="quick"?"quick":"default"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:opts.signal});}
+    // Every request uses the quick model. Google sometimes answers "high demand" (503), so wait and try once more before giving up.
+    let r;for(let n=0;n<2;n++){try{r=await fetch(url+"?tier=quick",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:opts.signal});}
     catch(e){if(e&&e.name==="AbortError")throw e;throw fail("unavailable");}
+    if(r.status!==429&&r.status!==503)break;if(n===0)await new Promise(res=>setTimeout(res,3000));}
     if(r.status===429||r.status===503)throw fail("rate_limited");
     let j=null;try{j=await r.json();}catch(e){}
     if(!r.ok)throw fail(r.status===400&&imgs.length?"image_rejected":"unavailable",j&&j.error&&j.error.message);
